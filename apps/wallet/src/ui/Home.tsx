@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { HistoryEntry } from '../stellar/horizon.ts';
 import { findPerson } from '../state/book.ts';
+import { parseAddress } from '../stellar/address.ts';
 import { assetId, imitates, knownFor, NETWORK, type Asset } from '../stellar/network.ts';
 import { artOf, explain, useApp, useTheme, useView } from './app.ts';
 import { amountText, Heading, Say, useHold, when, When, Who } from './parts.tsx';
@@ -196,7 +197,8 @@ function History() {
   ]);
   const newest = new Set<string>();
   for (const { id, other } of history)
-    if (!offered.has(other) && !findPerson(book!, other!)) {
+    // Contracts can send money too, but nobody can pay one from here.
+    if (!offered.has(other) && parseAddress(other!).ok && !findPerson(book!, other!)) {
       offered.add(other);
       newest.add(id);
     }

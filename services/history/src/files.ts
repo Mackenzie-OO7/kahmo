@@ -2,6 +2,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
+import { pipeline } from 'node:stream/promises';
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -65,8 +66,7 @@ export async function sendFile(
     ...(small ? { 'content-encoding': 'br' } : {}),
   });
   if (request.method === 'HEAD') response.end();
+  // Unlike pipe(), this closes the file when the visitor leaves half way.
   else
-    createReadStream(small ? `${file}.br` : file)
-      .on('error', () => response.destroy())
-      .pipe(response);
+    await pipeline(createReadStream(small ? `${file}.br` : file), response).catch(() => undefined);
 }

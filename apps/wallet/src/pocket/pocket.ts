@@ -28,6 +28,8 @@ export interface PocketView {
   most: Stroops;
   fee: Stroops;
   readAt: number | null;
+  /** Why it could not open. Null unless the phase is broken. */
+  why: ProblemKey | null;
 }
 
 const CLOSED: PocketView = {
@@ -37,6 +39,7 @@ const CLOSED: PocketView = {
   most: 0n,
   fee: ONE / 10n,
   readAt: null,
+  why: null,
 };
 
 export class PocketProblem extends Error {
@@ -207,7 +210,8 @@ export class Pocket {
         this.#keysReady = this.#client!.prepareProvers().catch(() => undefined);
       } catch (error) {
         await this.#stop();
-        if (round === this.#round) this.#set({ ...CLOSED, phase: 'broken' });
+        const why = error instanceof PocketProblem ? error.problem : 'unknown';
+        if (round === this.#round) this.#set({ ...CLOSED, phase: 'broken', why });
         throw error;
       }
     });
@@ -284,7 +288,7 @@ export class Pocket {
 
   #onPanic = (): void => {
     this.#round++;
-    this.#set({ ...CLOSED, phase: 'broken' });
+    this.#set({ ...CLOSED, phase: 'broken', why: 'unknown' });
   };
 
   #onStep = (event: Event): void => {
@@ -358,7 +362,10 @@ export class Pocket {
   }
 
   #sync(): Promise<unknown> {
-    return patiently(() => this.#client!.sync());
+    return patiently(() => this.#client!.sync()).catch((error: unknown) => {
+      report('pocket sync', error);
+      throw new PocketProblem('offline');
+    });
   }
 
   async #pool(account = this.#account!) {

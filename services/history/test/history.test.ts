@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, readlink, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as fc from 'fast-check';
@@ -281,6 +281,33 @@ describe('sending files', () => {
       expect(await get('br')).toEqual({ status: 200, body: 'plain', encoding: undefined });
       expect((await get('br', '/missing.js')).status).toBe(404);
       expect((await get('br', '/../a.js.br/../../etc/passwd')).status).toBe(404);
+    } finally {
+      server.close();
+    }
+  });
+
+  // Linux lists the files a program has open. Other systems have no simple way to ask.
+  it.skipIf(process.platform !== 'linux')('lets go of the file when a visitor leaves', async () => {
+    const folder = await newFolder();
+    const file = join(folder, 'big.bin');
+    await writeFile(file, Buffer.alloc(20_000_000));
+    const openCount = async () => {
+      const links = (await readdir('/proc/self/fd')).map((fd) =>
+        readlink(`/proc/self/fd/${fd}`).catch(() => ''),
+      );
+      return (await Promise.all(links)).filter((link) => link === file).length;
+    };
+    const server = createServer(
+      (request, response) => void sendFile(folder, request.url!, request, response),
+    );
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address() as { port: number };
+    try {
+      const leave = new AbortController();
+      await fetch(`http://127.0.0.1:${port}/big.bin`, { signal: leave.signal });
+      expect(await openCount()).toBe(1);
+      leave.abort();
+      await expect.poll(openCount).toBe(0);
     } finally {
       server.close();
     }

@@ -58,7 +58,7 @@ export interface HistoryEntry {
   id: string;
   hash: string;
   kind: EntryKind;
-  /** The other account. Null when it is a contract or not known. */
+  /** The other account or contract. Null when it is the pool or not known. */
   other: string | null;
   asset: Asset | null;
   amount: Stroops | null;

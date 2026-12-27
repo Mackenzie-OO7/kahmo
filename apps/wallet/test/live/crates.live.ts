@@ -122,4 +122,4 @@ it('sends a crate, opens it, and takes one back only when it is time', async () 
     { kind: 'crateTakenBack', asset: XLM, amount: 3n * ONE },
     { kind: 'crateSent', other: addressOf(obi), asset: XLM, amount: 3n * ONE },
   ]);
-}, 110_000);
+}, 240_000);

@@ -40,6 +40,8 @@ for (const scene of SCENES) {
     page,
     context,
   }) => {
+    // It scans every page, which takes most of a minute on a busy computer.
+    test.slow();
     const problems: string[] = [];
     page.on('console', (message) => {
       if (/Content Security|Refused|violat/i.test(message.text())) problems.push(message.text());

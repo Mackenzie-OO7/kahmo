@@ -29,6 +29,40 @@ test('someone who paid can be saved from the day book', async ({ page, context }
   await expect(page.locator('.first')).toBeVisible();
 });
 
+test('a contract that paid is not offered as a person', async ({ page, context }) => {
+  await standIn(context);
+  await context.route('**/accounts/*/operations?**', (route) =>
+    route.fulfill({
+      headers: { 'access-control-allow-origin': '*' },
+      json: {
+        _embedded: {
+          records: [
+            {
+              id: '9',
+              type: 'invoke_host_function',
+              transaction_hash: '9'.padStart(64, '0'),
+              transaction_successful: true,
+              created_at: new Date().toISOString(),
+              asset_balance_changes: [
+                {
+                  asset_type: 'native',
+                  type: 'transfer',
+                  from: 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC',
+                  to: new URL(route.request().url()).pathname.split('/')[2],
+                  amount: '5.0000000',
+                },
+              ],
+            },
+          ],
+        },
+      },
+    }),
+  );
+  await enter(page);
+  await expect(page.locator('.log li')).toHaveCount(1);
+  await expect(page.locator('.log .keep')).toHaveCount(0);
+});
+
 test('the practice customer is added once', async ({ page, context }) => {
   await standIn(context);
   await enter(page);

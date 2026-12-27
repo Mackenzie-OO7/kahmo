@@ -88,5 +88,10 @@ const server = createServer((request, response) => {
 });
 server.requestTimeout = 20_000;
 server.headersTimeout = 10_000;
+server.on('error', (error: NodeJS.ErrnoException) => {
+  if (error.code !== 'EADDRINUSE') throw error;
+  say(`port ${PORT} is already in use. Set PORT to another number, then start again.`);
+  process.exit(1);
+});
 server.listen(PORT, HOST, () => say(`open http://localhost:${PORT}`));
 void keepUp();

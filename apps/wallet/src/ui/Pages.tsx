@@ -313,7 +313,7 @@ export function PocketPage({ onPeople }: { onPeople: () => void }) {
       <p className="about">{words.pocketAbout}</p>
       {view.phase === 'broken' && (
         <>
-          <Say urgent>{problems.unknown}</Say>
+          <Say urgent>{problems[view.why ?? 'unknown']}</Say>
           <div className="buttons">
             <button className="main" type="button" onClick={() => location.reload()}>
               Start again

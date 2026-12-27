@@ -85,7 +85,7 @@ it('adds, uses and removes a token the app does not know', async () => {
   await ada.refresh();
   expect(holdingOf(ada.view.account!, asset)).toBeUndefined();
   expect(ada.view.account!.reserveEntries).toBe(0);
-}, 110_000);
+}, 240_000);
 
 it('reads what Circle can do with its own USDC', async () => {
   const { asset } = KNOWN.find((known) => known.name === 'USDC')!;

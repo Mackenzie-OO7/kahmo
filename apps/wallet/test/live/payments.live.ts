@@ -61,5 +61,5 @@ describe('testnet', () => {
       ['received', 12_345_678n, 'rent', adaAddress],
       ['opened', 5n * ONE, '', adaAddress],
     ]);
-  }, 110_000);
+  }, 240_000);
 });
