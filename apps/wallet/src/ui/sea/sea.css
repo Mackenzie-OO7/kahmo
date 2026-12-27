@@ -497,3 +497,26 @@
     max-width: 38rem;
   }
 }
+/* The turtle */
+[data-scene='sea'] .turtle .skin {
+  fill: #93a583;
+}
+[data-scene='sea'] .turtle .shell {
+  fill: #a8824f;
+}
+[data-scene='sea'] .turtle :is(.belly, .page) {
+  fill: #e3d3a2;
+}
+[data-scene='sea'] .turtle .eye {
+  fill: #120d0c;
+}
+[data-scene='sea'] .turtle :is(.sand, .rope) {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+[data-scene='sea'] .turtle .rope {
+  stroke: #c9a86a;
+  stroke-width: 2.6;
+}

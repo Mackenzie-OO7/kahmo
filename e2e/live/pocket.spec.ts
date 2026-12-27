@@ -112,10 +112,13 @@ test('fill, pay privately, receive, take out', async ({ browser }) => {
   for (const address of [adaMain, adaPocket, obiMain, obiPocket])
     expect(address).toMatch(/^G[A-Z2-7]{55}$/);
 
-  // B stands in for the project's practice account, which is only ever paid.
-  await ada.context.route('**/practice.json', (route) =>
-    route.fulfill({ json: { address: obiPocket } }),
-  );
+  // B stands in for the project's practice account, which is only ever paid. The answer is
+  // swapped inside the page, because routing hangs once the pocket's workers are running.
+  await ada.page.evaluate((address) => {
+    const real = window.fetch.bind(window);
+    window.fetch = (input, init) =>
+      input === '/practice.json' ? Promise.resolve(Response.json({ address })) : real(input, init);
+  }, obiPocket);
   await nav(ada.page, 2);
   await ada.page.getByRole('button', { name: 'Add a practice customer' }).click();
   await expect(ada.page.locator('.people li')).toContainText('Practice Pal');

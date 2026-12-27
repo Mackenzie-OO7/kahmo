@@ -43,11 +43,22 @@ export interface Ledger {
   added: { code: string; issuer: string }[];
   /** Joins `added` when the next transaction is accepted. */
   adding: { code: string; issuer: string } | null;
+  xlm: string;
+  /** The issuer of the first unknown token has frozen it. */
+  frozen: boolean;
 }
 
 /** A small stand-in for Stellar's servers, so these tests are fast and the same every time. */
 export async function standIn(context: BrowserContext): Promise<Ledger> {
-  const ledger: Ledger = { submitted: [], answer: 'done', open: true, added: [], adding: null };
+  const ledger: Ledger = {
+    submitted: [],
+    answer: 'done',
+    open: true,
+    added: [],
+    adding: null,
+    xlm: '9846.2107400',
+    frozen: false,
+  };
   const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
   const payment = (
     id: number,
@@ -136,10 +147,10 @@ export async function standIn(context: BrowserContext): Promise<Ledger> {
             ? [
                 line('USDC', USDC, '1204.5000000'),
                 line('EURC', EURC, '75.0000000'),
-                line('USDC', TWINS[0], '7.0000000'),
+                { ...line('USDC', TWINS[0], '7.0000000'), is_authorized: !ledger.frozen },
                 line('USDC', TWINS[1], '0.0000000'),
                 ...ledger.added.map(({ code, issuer }) => line(code, issuer, '0.0000000')),
-                native('9846.2107400'),
+                native(ledger.xlm),
               ]
             : [line('USDC', USDC, '10.0000000'), native('100.0000000')],
       });

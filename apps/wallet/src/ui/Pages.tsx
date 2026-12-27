@@ -22,6 +22,7 @@ import {
   When,
   Who,
 } from './parts.tsx';
+import { saveNames } from './saveNames.ts';
 import { Mark } from './Mark.tsx';
 import { Send, type Way } from './Send.tsx';
 
@@ -451,6 +452,7 @@ export function Settings() {
           </select>
         )}
       </Field>
+      <PetTick />
       <NamesFile />
       <h2>{words.backOffice}</h2>
       {theme.id === 'real' ? (
@@ -462,6 +464,32 @@ export function Settings() {
           </button>
         </div>
       )}
+    </>
+  );
+}
+
+function PetTick() {
+  const { wallet } = useApp();
+  const { words } = useTheme();
+  // Saving takes a moment. The tick answers at once, and goes back if saving fails.
+  const [pet, setPet] = useState(useView().book!.pet !== false);
+  return (
+    <>
+      <label className="tick">
+        <input
+          type="checkbox"
+          checked={pet}
+          aria-describedby="pet-help"
+          onChange={() => {
+            setPet(!pet);
+            wallet.update((book) => ({ ...book, pet: !pet })).catch(() => setPet(pet));
+          }}
+        />
+        {words.pet.keep}
+      </label>
+      <p id="pet-help" className="help">
+        {words.pet.keepHelp}
+      </p>
     </>
   );
 }
@@ -486,16 +514,6 @@ function NamesFile() {
         setError(problem instanceof BadNotes ? problems.copyBad : explain(problem, theme)),
     );
   };
-  const save = async () => {
-    const url = URL.createObjectURL(
-      new Blob([await wallet.copyNames()], { type: 'application/json' }),
-    );
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `notebook-${new Date().toISOString().slice(0, 10)}.json`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  };
   const load = async (file: File) => {
     if (file.size > LARGEST_FILE) throw new BadNotes();
     await wallet.loadNames(await file.text());
@@ -505,7 +523,7 @@ function NamesFile() {
       <h2>{words.copyTitle}</h2>
       <p>{words.copyHelp}</p>
       <div className="buttons">
-        <button type="button" onClick={() => tell(save(), words.copySaved)}>
+        <button type="button" onClick={() => tell(saveNames(wallet), words.copySaved)}>
           {words.copySave}
         </button>
         <button type="button" onClick={() => picker.current?.click()}>

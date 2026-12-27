@@ -145,6 +145,18 @@ export interface Words {
   copySaved: string;
   copyLoad: string;
   copyLoaded: string;
+  pet: {
+    name: string;
+    keep: string;
+    keepHelp: string;
+    asleep: string;
+    payment: string;
+    pocket: string;
+    fees: string;
+    names: string;
+    /** `{goods}` becomes the token's name. */
+    held: string;
+  };
   /** Steps of a private payment, in order. */
   steps: { getReady: string; catchUp: string; prove: string; sign: string; submit: string };
 }
@@ -273,6 +285,18 @@ export const timber: Theme = {
     copySaved: 'The spare copy is in your downloads.',
     copyLoad: 'Use a spare copy',
     copyLoaded: 'The names are back on the board.',
+    pet: {
+      name: 'Yard dog',
+      keep: 'Keep a yard dog',
+      keepHelp: 'It sleeps in the yard and gets up when something needs you.',
+      asleep: 'The dog is asleep. Nothing needs you.',
+      payment:
+        'The dog is watching the gate. There is still no word from the road. Do not write it again.',
+      pocket: 'The dog is watching the gate. The van is not back yet.',
+      fees: 'The dog is sitting by an empty bowl. There are hardly any nails left for haulage.',
+      names: 'The dog has your notebook. Some names in it have no spare copy.',
+      held: 'The dog is growling at the {goods}. The supplier is holding them back.',
+    },
     steps: {
       getReady: 'Warming up the van',
       catchUp: 'Reading the road book',
@@ -439,6 +463,18 @@ export const sea: Theme = {
     copySaved: 'The spare copy is in your downloads.',
     copyLoad: 'Use a spare copy',
     copyLoaded: 'The names are back in the log.',
+    pet: {
+      name: 'Turtle',
+      keep: 'Keep a turtle',
+      keepHelp: 'It sleeps by the station and wakes when something needs you.',
+      asleep: 'The turtle is asleep. Nothing needs you.',
+      payment:
+        'The turtle is watching the surface. There is still no sounding. Do not send it again.',
+      pocket: 'The turtle is watching the surface. The net is still out.',
+      fees: 'The turtle is nosing at bare sand. There are hardly any shells left for the current.',
+      names: 'The turtle has your log. Some names in it have no spare copy.',
+      held: 'The turtle will not leave the {goods} alone. Whoever grew them is holding them back.',
+    },
     steps: {
       getReady: 'Checking the net',
       catchUp: 'Reading the tide tables',

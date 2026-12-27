@@ -89,12 +89,13 @@ export function withNotes(book: Book, notes: Notes): Book {
     ...person,
     checked: person.checked || findPerson(book, person.address)?.checked === true,
   }));
-  let next: Book = { ...book, people, tokens: notes.tokens };
+  let next: Book = { ...book, people, tokens: notes.tokens, namesUncopied: false };
   for (const person of book.people)
     if (!findPerson(next, person.address))
       next = putPerson(next, { ...person, name: freeName(next, person.name) });
   for (const dress of book.tokens ?? []) {
     if (notes.tokens.some(({ id }) => id === dress.id)) continue;
+    if (dress.name) next = { ...next, namesUncopied: true };
     try {
       next = putDress(next, dress);
     } catch {

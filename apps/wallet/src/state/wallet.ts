@@ -380,8 +380,15 @@ export class Wallet {
   // Names file
 
   /** Every name in the book as a locked file. */
-  copyNames(): Promise<string> {
-    return packNotes(this.view.book!);
+  async copyNames(): Promise<string> {
+    const book = this.view.book!;
+    const text = await packNotes(book);
+    const same = (now: Book) => now.people === book.people && now.tokens === book.tokens;
+    // The file matters more than remembering that it was made.
+    await this.update((now) => (same(now) ? { ...now, namesUncopied: false } : now)).catch(
+      () => undefined,
+    );
+    return text;
   }
 
   async loadNames(text: string): Promise<void> {
@@ -431,7 +438,7 @@ export class Wallet {
   }
 
   async nameToken(asset: Asset, name: TokenName): Promise<void> {
-    await this.update((book) => this.#renamed(book, asset, name));
+    await this.update((book) => ({ ...this.#renamed(book, asset, name), namesUncopied: true }));
   }
 
   /** What the public record says about a token. Null when its issuer does not exist. */

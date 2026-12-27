@@ -49,16 +49,9 @@ Proofs are made on your own device. On an 8 core laptop a private payment takes 
 
 The site and the history service are one program, so it needs a host that runs Node or a container, not a static one. `Dockerfile` builds it. It listens on port 8080 and keeps its events in `/data`, which can be emptied at any time because the events are collected again. HTTPS is required for fingerprints and for the proofs.
 
-## The two 2026 upgrades it uses
-
-| Upgrade                                                                                                                                                                                | What the pocket uses it for                                                                                                  |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Protocol 25: [CAP-74](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0074.md) and [CAP-75](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0075.md) | The pool checks each Groth16 proof with the BN254 host functions, and keeps its notes in Merkle trees hashed with Poseidon2. |
-| Protocol 26: [CAP-78](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0078.md)                                                                                        | The pool's contracts keep their stored data alive with the new limited lifetime extension.                                   |
-
 ## Contracts on testnet
 
-These were deployed by the [Stellar Private Payments](https://github.com/NethermindEth/stellar-private-payments) project. Kahmo uses them as they are.
+These were deployed by the [Stellar Private Payments](https://github.com/NethermindEth/stellar-private-payments) project.
 
 | Contract            | Address                                                    |
 | ------------------- | ---------------------------------------------------------- |
@@ -111,10 +104,5 @@ The browser tests need Chromium once: `npx playwright install chromium`.
 - Tokens that exist only as a contract, with no issuer account, can't be added.
 - XLM only in the private pocket. The pool takes 1 to 100 XLM at a time and keeps 0.1 XLM of each movement.
 - The library stops any proof after 30 seconds, so slow phones may not manage private payments.
-- The pocket's first fee money comes from the testnet faucet. Mainnet would need another way that does not link the pocket to you.
 - Hiding on the ledger is not hiding from servers. The Stellar server the app talks to can see that one device asks about both your main account and your pocket. A VPN helps.
 - Restoring from the phrase brings back the made-up names. Names you typed or picked come back only from a names file, which you save and load in the settings. The list of past private payments is not in it and does not come back. A made-up token name can change if you hold different tokens by then.
-
-## License
-
-Apache-2.0. The private payment library in `apps/wallet/public/spp` is Apache-2.0 with parts under LGPL-3.0; its licence files are kept beside it. Fonts are under the SIL Open Font License.

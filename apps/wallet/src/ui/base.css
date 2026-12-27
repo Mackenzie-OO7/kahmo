@@ -146,7 +146,18 @@ button[aria-disabled='true'] {
   min-height: 2.75rem;
   margin-right: 1.25rem;
 }
-input[type='radio'] {
+.tick {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  margin-top: 1.25rem;
+}
+.tick + .help {
+  margin-top: 0;
+}
+input:is([type='radio'], [type='checkbox']) {
+  flex: none;
   width: 1.3rem;
   height: 1.3rem;
   margin: 0;
@@ -440,6 +451,35 @@ dialog {
 dialog h2 {
   margin: 0;
 }
+.pet {
+  display: flex;
+  align-items: end;
+  gap: 0.9rem;
+  margin-block: 0.75rem 1.25rem;
+}
+.pet .animal {
+  flex: none;
+  width: clamp(6rem, 28vw, 8.5rem);
+  height: auto;
+}
+/* A sleeping animal lies low, so the top of its picture is empty. */
+.pet.asleep .animal {
+  margin-top: -1.75rem;
+}
+.pet > div {
+  flex: 1;
+  min-width: 0;
+}
+.page .pet .say {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.pet button {
+  margin-top: 0.6rem;
+}
 .manage {
   margin-top: 0.9rem;
 }
@@ -494,6 +534,12 @@ dialog h2 {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* Two breaths and then still, so nothing keeps moving beside the text. */
+  .animal .breath {
+    animation: breathe 2.2s ease-in-out 2;
+    transform-box: fill-box;
+    transform-origin: bottom;
+  }
   .journey.going .truck {
     animation: rumble 0.7s linear infinite;
   }
@@ -502,6 +548,11 @@ dialog h2 {
   }
   .stamp {
     animation: press 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+  }
+}
+@keyframes breathe {
+  50% {
+    transform: scaleY(1.03);
   }
 }
 @keyframes rumble {

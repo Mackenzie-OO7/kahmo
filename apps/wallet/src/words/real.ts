@@ -102,6 +102,18 @@ export const real: Theme = {
     copySaved: 'The names file is in your downloads.',
     copyLoad: 'Load a names file',
     copyLoaded: 'Your names are loaded.',
+    pet: {
+      name: 'Pet',
+      keep: 'Show the pet',
+      keepHelp: 'It sleeps on the home page and gets up when something needs you.',
+      asleep: 'Nothing needs you.',
+      payment:
+        'Stellar has not confirmed the payment yet. The app keeps checking. Do not send it again.',
+      pocket: 'A private pocket transaction is not confirmed yet.',
+      fees: 'There is almost no XLM left for fees.',
+      names: 'Some of your names are not in a names file yet.',
+      held: 'The issuer has frozen {goods}, or has not approved your account for it.',
+    },
     steps: {
       getReady: 'Getting the pocket ready',
       catchUp: 'Reading new activity',

@@ -5,6 +5,7 @@ import { assetId, imitates, knownFor, NETWORK, type Asset } from '../stellar/net
 import { artOf, explain, useApp, useTheme, useView } from './app.ts';
 import { amountText, Heading, Say, useHold, when, When, Who } from './parts.tsx';
 import { Mark } from './Mark.tsx';
+import { Pet } from './Pet.tsx';
 import { DepthLines, Find } from './sea/art.tsx';
 import { Rack } from './timber/art.tsx';
 import { showAmount } from '../lib/money.ts';
@@ -17,6 +18,7 @@ export function Home() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const waiting = view.book!.outbox !== null;
+  const pet = Boolean(view.account) && view.book!.pet !== false;
 
   useEffect(() => {
     if (waiting) void wallet.resume().catch(() => undefined);
@@ -52,7 +54,8 @@ export function Home() {
 
   const notices = (
     <>
-      <Say>{waiting ? problems.waiting : view.offline && problems.offline}</Say>
+      {/* The pet says it instead when there is one. */}
+      <Say>{waiting && !pet ? problems.waiting : view.offline && problems.offline}</Say>
       <Say urgent>{note}</Say>
     </>
   );
@@ -87,6 +90,7 @@ export function Home() {
       <Heading>{words.title}</Heading>
       {notices}
       {view.account === undefined && !view.offline && <p>One moment</p>}
+      {pet && <Pet />}
       {start}
       {stock}
       {view.account && signs}

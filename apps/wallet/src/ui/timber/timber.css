@@ -431,3 +431,57 @@
     margin-top: 0.25rem;
   }
 }
+/* The yard dog */
+[data-scene='timber'] .dog {
+  --coat: #b98147;
+  --line: #3b2616;
+}
+.dog :is(.coat, .dark, .far, .post, .bowl, .book) {
+  stroke: var(--line);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.dog .coat {
+  fill: var(--coat);
+}
+.dog :is(.dark, .far) {
+  fill: #6d4526;
+}
+.dog .pale {
+  fill: #ecd7b0;
+}
+.dog :is(.line, .ground) {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.dog .fine {
+  stroke-width: 0.9;
+}
+.dog .nose {
+  fill: #21140b;
+}
+.dog .collar {
+  fill: none;
+  stroke: #9a3a26;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+}
+.dog .post {
+  fill: #cfae78;
+}
+.dog .bowl {
+  fill: #8d9694;
+}
+.dog .hollow {
+  fill: #2b302f;
+  stroke: var(--line);
+  stroke-width: 1.4;
+}
+.dog .book {
+  fill: #1f4236;
+}
+.dog :is(.page, .label, .teeth) {
+  fill: #fbf5e4;
+}

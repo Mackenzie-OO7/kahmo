@@ -54,6 +54,10 @@ export interface Book {
   people: Person[];
   /** Missing in books from before tokens could be added. */
   tokens?: TokenDress[];
+  /** Names were given or changed since the last names file. Missing in older books. */
+  namesUncopied?: boolean;
+  /** Missing means yes. */
+  pet?: boolean;
   outbox: Outgoing | null;
   pocketReady: boolean;
   pocketLog: PocketEntry[];
@@ -70,7 +74,10 @@ export const nameTaken = (book: Book, name: string, except?: string): boolean =>
 export function putPerson(book: Book, person: Person): Book {
   if (nameTaken(book, person.name, person.address)) throw new Error('name taken');
   const others = book.people.filter((other) => other.address !== person.address);
-  return { ...book, people: [...others, person] };
+  const next = { ...book, people: [...others, person] };
+  return findPerson(book, person.address)?.name === person.name
+    ? next
+    : { ...next, namesUncopied: true };
 }
 
 const DISGUISES = [themes.timber, themes.sea];
