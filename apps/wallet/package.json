@@ -1,0 +1,25 @@
+{
+  "name": "@kahmo/wallet",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "dev": "node scripts/copy-private.mjs && vite",
+    "build": "node scripts/copy-private.mjs && vite build"
+  },
+  "dependencies": {
+    "@fontsource/alegreya": "5.3.1",
+    "@fontsource/alegreya-sans": "5.3.1",
+    "@fontsource/podkova": "5.3.1",
+    "@fontsource/stardos-stencil": "5.3.1",
+    "@kahmo/disguise": "0.1.0",
+    "@noble/hashes": "2.5.1",
+    "@scure/bip39": "2.5.0",
+    "@stellar/stellar-sdk": "17.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "stellar-private-payments": "0.5.0",
+    "uqr": "0.1.3"
+  }
+}

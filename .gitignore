@@ -1,0 +1,8 @@
+node_modules/
+dist/
+data/
+apps/wallet/public/spp/
+test-results/
+playwright-report/
+*.log
+.env*

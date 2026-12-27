@@ -1,0 +1,300 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { themes } from '@kahmo/disguise';
+import type { Pocket } from '../pocket/pocket.ts';
+import { claimTab } from '../state/tab.ts';
+import type { Wallet } from '../state/wallet.ts';
+import { AppContext, useApp, useTheme, useView, type AppTools, type Place } from './app.ts';
+import { GoodsPage } from './Goods.tsx';
+import { Home } from './Home.tsx';
+import { CodeForm, Heading, Say } from './parts.tsx';
+import { People, PocketPage, Receive, Settings } from './Pages.tsx';
+import { Send } from './Send.tsx';
+import { Setup } from './Setup.tsx';
+
+export function App({ wallet, pocket }: { wallet: Wallet; pocket: Pocket }) {
+  const [place, setPlace] = useState<Place>('home');
+  const [peeking, setPeeking] = useState(false);
+  const [tab, setTab] = useState<'asking' | 'ours' | 'taken'>('asking');
+
+  const claim = useCallback(
+    async (takeOver: boolean) => {
+      const lost = () => {
+        void pocket.close();
+        wallet.lock();
+        setTab('taken');
+      };
+      const ours = await claimTab(takeOver, lost);
+      setTab(ours ? 'ours' : 'taken');
+      if (ours) await wallet.start();
+    },
+    [wallet, pocket],
+  );
+  const claimed = useRef(false);
+  useEffect(() => {
+    if (claimed.current) return;
+    claimed.current = true;
+    void claim(false);
+  }, [claim]);
+
+  // The back button moves between pages. The address in the bar never says where you are.
+  useEffect(() => {
+    const back = (event: PopStateEvent) => setPlace((event.state as Place | null) ?? 'home');
+    addEventListener('popstate', back);
+    return () => removeEventListener('popstate', back);
+  }, []);
+
+  const tools = useMemo<AppTools>(
+    () => ({
+      wallet,
+      pocket,
+      askToPeek: () => setPeeking(true),
+      go: (next) => {
+        history.pushState(next, '');
+        setPlace(next);
+        scrollTo(0, 0);
+      },
+    }),
+    [wallet, pocket],
+  );
+
+  return (
+    <AppContext value={tools}>
+      {tab === 'taken' ? (
+        <Taken onTake={() => void claim(true)} />
+      ) : (
+        <Inside
+          place={place}
+          setPlace={setPlace}
+          peeking={peeking}
+          stopPeeking={() => setPeeking(false)}
+        />
+      )}
+    </AppContext>
+  );
+}
+
+function Taken({ onTake }: { onTake: () => void }) {
+  const theme = themes[useView().theme];
+  useScene();
+  return (
+    <main className="gate">
+      <Heading>{theme.words.title}</Heading>
+      <p>{theme.words.otherTab}</p>
+      <div className="buttons">
+        <button type="button" className="main" onClick={onTake}>
+          {theme.words.useHere}
+        </button>
+      </div>
+    </main>
+  );
+}
+
+/** Puts the look on the page itself, and a harmless name on the tab. */
+function useScene() {
+  const { theme, phase } = useView();
+  useEffect(() => {
+    document.documentElement.dataset['scene'] = theme;
+    document.title = phase === 'new' ? 'Kahmo' : themes[theme].words.title;
+    document.querySelector('link[rel=manifest]')?.setAttribute('href', `/${theme}.webmanifest`);
+    document.querySelector('link[rel=icon]')?.setAttribute('href', `/${theme}.svg`);
+    const color = getComputedStyle(document.documentElement).getPropertyValue('--bar').trim();
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', color);
+  }, [theme, phase]);
+}
+
+function Inside(props: {
+  place: Place;
+  setPlace: (place: Place) => void;
+  peeking: boolean;
+  stopPeeking: () => void;
+}) {
+  const { place, setPlace, peeking, stopPeeking } = props;
+  const { wallet, pocket } = useApp();
+  const view = useView();
+  useScene();
+
+  // Real details go away after their time, and at once when the page is out of sight.
+  // Losing focus alone is fine: people compare an address with another window.
+  useEffect(() => {
+    if (!view.realUntil) return;
+    const timer = setTimeout(() => wallet.hide(), Math.max(0, view.realUntil - Date.now()));
+    const hide = () => wallet.hide();
+    const left = () => document.hidden && wallet.hide();
+    document.addEventListener('visibilitychange', left);
+    addEventListener('pagehide', hide);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', left);
+      removeEventListener('pagehide', hide);
+    };
+  }, [view.realUntil, wallet]);
+
+  const open = view.phase === 'open';
+  const minutes = view.book?.lockAfter;
+  useEffect(() => {
+    if (!open || !minutes) return;
+    let last = Date.now();
+    const touch = () => void (last = Date.now());
+    const check = () => {
+      // Never in the middle of a private movement. The clock keeps running.
+      if (Date.now() - last > minutes * 60_000 && !pocket.view.step) {
+        void pocket.close();
+        wallet.lock();
+      }
+    };
+    const timer = setInterval(check, 5000);
+    const events = ['pointerdown', 'keydown', 'wheel', 'touchmove'] as const;
+    for (const name of events) addEventListener(name, touch, { passive: true });
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearInterval(timer);
+      for (const name of events) removeEventListener(name, touch);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [open, minutes, wallet, pocket]);
+
+  // New activity shows up by itself while the page is in front.
+  useEffect(() => {
+    if (!open) return;
+    void wallet.refresh();
+    const again = () => void (!document.hidden && wallet.refresh());
+    const timer = setInterval(again, 20_000);
+    document.addEventListener('visibilitychange', again);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', again);
+    };
+  }, [open, wallet]);
+
+  if (view.phase === 'starting') return <main className="gate" aria-busy="true" />;
+  if (view.phase === 'new')
+    return (
+      <main className="page">
+        <Setup />
+      </main>
+    );
+  if (view.phase === 'locked') return <Lock />;
+  return (
+    <>
+      <Frame place={place} />
+      <main className="page" id="main">
+        <PlacePage key={place} place={place} setPlace={setPlace} />
+      </main>
+      {peeking && <Peek onDone={stopPeeking} />}
+    </>
+  );
+}
+
+function PlacePage({ place, setPlace }: { place: Place; setPlace: (place: Place) => void }) {
+  const { go } = useApp();
+  switch (place) {
+    case 'people':
+      return <People />;
+    case 'pocket':
+      return <PocketPage onPeople={() => go('people')} />;
+    case 'settings':
+      return <Settings />;
+    case 'goods':
+      return <GoodsPage />;
+    case 'receive':
+      return <Receive />;
+    case 'send':
+      return <Send way="send" onBack={() => setPlace('home')} onPeople={() => go('people')} />;
+    default:
+      return <Home />;
+  }
+}
+
+function Lock() {
+  const { wallet } = useApp();
+  const { words } = useTheme();
+  return (
+    <main className="gate">
+      <Heading>{words.title}</Heading>
+      <CodeForm action={words.open} onAnswer={(how) => wallet.unlock(how)} />
+    </main>
+  );
+}
+
+function Frame({ place }: { place: Place }) {
+  const { wallet, pocket, askToPeek, go } = useApp();
+  const { realUntil } = useView();
+  const { words } = useTheme();
+  const places: [Place, string][] = [
+    ['home', words.home],
+    ['pocket', words.pocket],
+    ['people', words.people],
+    ['settings', words.settings],
+  ];
+  return (
+    <>
+      <a className="skip" href="#main">
+        Skip to the page
+      </a>
+      <header className="bar">
+        <p className="fascia" aria-hidden="true">
+          {words.title}
+        </p>
+        <div className="tools">
+          {realUntil ? (
+            <button type="button" className="hide" onClick={() => wallet.hide()}>
+              Cover it up
+            </button>
+          ) : (
+            <button type="button" onClick={askToPeek}>
+              Look underneath
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              void pocket.close();
+              wallet.lock();
+            }}
+          >
+            {words.lock}
+          </button>
+        </div>
+        <Say>{realUntil ? 'Real details are showing.' : ''}</Say>
+      </header>
+      <nav className="places" aria-label="Pages">
+        <ul>
+          {places.map(([id, label]) => (
+            <li key={id}>
+              <button
+                type="button"
+                aria-current={place === id ? 'page' : undefined}
+                onClick={() => go(id)}
+              >
+                {label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </>
+  );
+}
+
+/** Asks who is looking. A real dialog, so the keyboard stays inside and Escape closes it. */
+function Peek({ onDone }: { onDone: () => void }) {
+  const { wallet } = useApp();
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => dialog.current?.showModal(), []);
+  return (
+    <dialog ref={dialog} className="peek" aria-labelledby="peek" onClose={onDone}>
+      <h2 id="peek">Look underneath</h2>
+      <CodeForm
+        action="Look"
+        onAnswer={async (how) => {
+          await wallet.peek(how);
+          dialog.current?.close();
+        }}
+      >
+        <button type="button" onClick={() => dialog.current?.close()}>
+          Not now
+        </button>
+      </CodeForm>
+    </dialog>
+  );
+}

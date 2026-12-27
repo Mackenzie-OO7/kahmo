@@ -1,0 +1,28 @@
+{
+  "id": "/",
+  "name": "Timber Yard",
+  "short_name": "Timber Yard",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#e6d5af",
+  "theme_color": "#1f4236",
+  "icons": [
+    {
+      "src": "/timber.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/timber-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/timber-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

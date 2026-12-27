@@ -1,0 +1,393 @@
+import { useEffect, useState, type SubmitEvent } from 'react';
+import type { ProblemKey } from '@kahmo/disguise';
+import { ONE, parseAmount, type AmountProblem, type Stroops } from '../lib/money.ts';
+import { findPerson } from '../state/book.ts';
+import { assetId, XLM, type Asset } from '../stellar/network.ts';
+import { spendable, type PaymentProblem } from '../stellar/payment.ts';
+import { explain, settledProblem, useApp, usePocket, useTheme, useView } from './app.ts';
+import { amountText, CodeForm, Field, FullAddress, Heading, Say, Who } from './parts.tsx';
+import { Journey } from './Journey.tsx';
+
+/** From the main wallet in public, or one of the three things the pocket does. */
+export type Way = 'send' | 'fill' | 'payPrivately' | 'takeOut';
+
+const AMOUNT_PROBLEMS: Record<AmountProblem, ProblemKey> = {
+  empty: 'amountZero',
+  format: 'amountFormat',
+  decimals: 'amountDecimals',
+  zero: 'amountZero',
+  large: 'amountLarge',
+};
+
+const USUAL_FEE = 1000n;
+
+interface Draft {
+  to: string;
+  asset: Asset;
+  amount: Stroops;
+  memo: string;
+  fee: Stroops;
+}
+
+type Stage =
+  | { at: 'write' }
+  | { at: 'read'; draft: Draft }
+  | { at: 'going'; draft: Draft }
+  | { at: 'end'; draft: Draft; problem: ProblemKey | null };
+
+const FIELD_OF: Partial<Record<PaymentProblem | ProblemKey, 'to' | 'memo'>> = {
+  self: 'to',
+  receiverMissing: 'to',
+  receiverCannotHold: 'to',
+  receiverFrozen: 'to',
+  notRegistered: 'to',
+  memoNeeded: 'memo',
+  memoTooLong: 'memo',
+};
+
+export function Send({
+  way,
+  onBack,
+  onPeople,
+}: {
+  way: Way;
+  onBack: () => void;
+  onPeople: () => void;
+}) {
+  const { wallet, pocket } = useApp();
+  const view = useView();
+  const pocketView = usePocket();
+  const theme = useTheme();
+  const { words, problems } = theme;
+  const book = view.book!;
+  const holdings = view.account?.holdings ?? [];
+  const needsPerson = way === 'send' || way === 'payPrivately';
+
+  const [stage, setStage] = useState<Stage>({ at: 'write' });
+  const [to, setTo] = useState('');
+  const [picked, setPicked] = useState(assetId(holdings[0]?.asset ?? XLM));
+  const [text, setText] = useState('');
+  const [memo, setMemo] = useState('');
+  const [errors, setErrors] = useState<{ to?: string; amount?: string; memo?: string }>({});
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+
+  const asset =
+    way === 'send' ? (holdings.find((h) => assetId(h.asset) === picked)?.asset ?? XLM) : XLM;
+  const main = view.account ? spendable(view.account, asset, USUAL_FEE) : 0n;
+  const most =
+    way === 'send'
+      ? main
+      : way === 'fill'
+        ? main > pocketView.fee + 2n * ONE
+          ? main - pocketView.fee - 2n * ONE
+          : 0n
+        : pocketView.most;
+  const seen = way !== 'payPrivately';
+
+  const review = async (event: SubmitEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    const amount = parseAmount(text);
+    const wrong: typeof errors = {};
+    if (needsPerson && !to) wrong.to = words.peopleEmpty;
+    if (needsPerson && !to && book.people.length > 0) wrong.to = `${words.sendTo}?`;
+    if (!amount.ok) wrong.amount = problems[AMOUNT_PROBLEMS[amount.problem]];
+    else if (way === 'fill' && (amount.value < ONE || amount.value > 100n * ONE))
+      wrong.amount = problems.pocketLimit;
+    else if (way !== 'send' && amount.value > most) wrong.amount = problems.notEnough;
+    setErrors(wrong);
+    setNote(null);
+    if (!amount.ok || Object.keys(wrong).length > 0) {
+      requestAnimationFrame(() =>
+        document.querySelector<HTMLElement>('form [aria-invalid=true]')?.focus(),
+      );
+      return;
+    }
+    setBusy(true);
+    try {
+      let fee = pocketView.fee;
+      if (way === 'send') {
+        const { plan, problem } = await wallet.plan(to, asset, amount.value, memo.trim());
+        if (problem) return showProblem(problem);
+        fee = plan.fee;
+      }
+      if (way === 'payPrivately' && !(await pocket.canReceive(to))) {
+        setErrors({ to: words.onlyPublic });
+        return;
+      }
+      setStage({ at: 'read', draft: { to, asset, amount: amount.value, memo: memo.trim(), fee } });
+    } catch (error) {
+      setNote(explain(error, theme));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const showProblem = (problem: PaymentProblem) =>
+    setErrors({ [FIELD_OF[problem] ?? 'amount']: problems[problem] });
+
+  if (stage.at === 'write')
+    return (
+      <form
+        className={`slip ${way}`}
+        onSubmit={(event) => void review(event)}
+        noValidate
+        aria-busy={busy}
+      >
+        <Heading>{words[way]}</Heading>
+        <p className={seen ? 'seen' : 'seen covered'}>{seen ? words.seen : words.unseen}</p>
+        {needsPerson && (
+          <Field label={words.sendTo} error={errors.to}>
+            {({ id, describedBy, invalid }) => (
+              <div className="pick">
+                <select
+                  id={id}
+                  value={to}
+                  onChange={(event) => setTo(event.target.value)}
+                  aria-describedby={describedBy}
+                  aria-invalid={invalid}
+                >
+                  <option value="">{book.people.length ? '' : words.peopleEmpty}</option>
+                  {[...book.people]
+                    .sort((a, b) => a.name.localeCompare(b.name))
+                    .map((person) => (
+                      <option key={person.address} value={person.address}>
+                        {person.name}
+                      </option>
+                    ))}
+                </select>
+                <button type="button" onClick={onPeople}>
+                  {words.addPerson}
+                </button>
+              </div>
+            )}
+          </Field>
+        )}
+        {way === 'send' && holdings.length > 1 && (
+          <fieldset className="field goods">
+            <legend>{words.sendWhat}</legend>
+            {holdings.map((holding) => (
+              <label key={assetId(holding.asset)}>
+                <input
+                  type="radio"
+                  name="goods"
+                  value={assetId(holding.asset)}
+                  checked={assetId(holding.asset) === assetId(asset)}
+                  onChange={(event) => setPicked(event.target.value)}
+                />
+                <span>{amountText(theme, holding.asset, 0n).slice(2)}</span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+        <Field
+          label={words.sendAmount}
+          help={`${words.available}: ${amountText(theme, asset, most)}`}
+          error={errors.amount}
+        >
+          {({ id, describedBy, invalid }) => (
+            <input
+              id={id}
+              className="quantity"
+              inputMode="decimal"
+              autoComplete="off"
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              aria-describedby={describedBy}
+              aria-invalid={invalid}
+            />
+          )}
+        </Field>
+        {way === 'send' && (
+          <Field label={words.sendNote} help={`Optional. ${words.seen}.`} error={errors.memo}>
+            {({ id, describedBy, invalid }) => (
+              <input
+                id={id}
+                autoComplete="off"
+                value={memo}
+                onChange={(event) => setMemo(event.target.value)}
+                aria-describedby={describedBy}
+                aria-invalid={invalid}
+              />
+            )}
+          </Field>
+        )}
+        <Say urgent>{note}</Say>
+        <div className="buttons">
+          <button className="main" type="submit" aria-disabled={busy}>
+            {busy ? 'One moment' : words.review}
+          </button>
+          <button type="button" onClick={onBack}>
+            Back
+          </button>
+        </div>
+      </form>
+    );
+
+  const { draft } = stage;
+  if (stage.at === 'read')
+    return (
+      <Review
+        way={way}
+        draft={draft}
+        needsPerson={needsPerson}
+        onBack={() => setStage({ at: 'write' })}
+        onGo={(run) => {
+          setStage({ at: 'going', draft });
+          run.then(
+            (problem) => setStage({ at: 'end', draft, problem }),
+            (error: unknown) => {
+              setNote(explain(error, theme));
+              setStage({ at: 'read', draft });
+            },
+          );
+        }}
+        note={note}
+      />
+    );
+
+  const problem = stage.at === 'end' ? stage.problem : null;
+  return (
+    <section className={`slip ${way} ${stage.at} ${problem ?? 'fine'}`}>
+      <Heading>{stage.at === 'going' ? words.working : problem ? words[way] : words.done}</Heading>
+      <Journey state={stage.at === 'going' ? 'going' : problem ? 'stopped' : 'arrived'} />
+      <Summary way={way} draft={draft} />
+      <Say>
+        {stage.at === 'going'
+          ? pocketView.step
+            ? words.steps[pocketView.step]
+            : words.working
+          : problem
+            ? problems[problem]
+            : ''}
+      </Say>
+      {stage.at === 'end' && (
+        <div className="buttons">
+          <button className="main" type="button" onClick={onBack}>
+            Done
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Summary({ way, draft }: { way: Way; draft: Draft }) {
+  const theme = useTheme();
+  const { words } = theme;
+  return (
+    <dl className="summary">
+      {draft.to && (
+        <div>
+          <dt>{words.sendTo}</dt>
+          <dd>
+            <Who address={draft.to} />
+          </dd>
+        </div>
+      )}
+      <div>
+        <dt>{words.sendWhat}</dt>
+        <dd className="count">{amountText(theme, draft.asset, draft.amount)}</dd>
+      </div>
+      <div>
+        <dt>{words.fee}</dt>
+        <dd>
+          {way === 'send' ? 'up to ' : 'about '}
+          {amountText(theme, XLM, way === 'send' ? draft.fee : draft.fee + ONE / 2n)}
+        </dd>
+      </div>
+      {draft.memo && (
+        <div>
+          <dt>{words.sendNote}</dt>
+          <dd>{theme.id === 'real' ? draft.memo : `${[...draft.memo].length} letters`}</dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
+function Review(props: {
+  way: Way;
+  draft: Draft;
+  needsPerson: boolean;
+  onBack: () => void;
+  onGo: (run: Promise<ProblemKey | null>) => void;
+  note: string | null;
+}) {
+  const { way, draft, needsPerson, onBack, onGo, note } = props;
+  const { wallet, pocket, askToPeek } = useApp();
+  const view = useView();
+  const theme = useTheme();
+  const { words } = theme;
+  const checked = !needsPerson || Boolean(findPerson(view.book!, draft.to)?.checked);
+  const isReal = theme.id === 'real';
+  const [marked, setMarked] = useState(false);
+
+  // Once the address was checked there is no reason to keep it on show.
+  useEffect(() => {
+    if (marked) wallet.hide();
+  }, [marked, wallet]);
+
+  return (
+    <section className={`slip ${way}`}>
+      <Heading>{words.review}</Heading>
+      <Summary way={way} draft={draft} />
+      <p className={way === 'payPrivately' ? 'seen covered' : 'seen'}>
+        {way === 'payPrivately' ? words.unseen : words.seen}
+      </p>
+      <Say urgent>{note}</Say>
+      {checked ? (
+        <CodeForm
+          action={words.confirm}
+          onAnswer={async (how) => {
+            // Checked here first, so a wrong code never leaves this page.
+            if ('pin' in how) await wallet.confirm(how);
+            const run =
+              way === 'send'
+                ? wallet
+                    .pay(how, {
+                      toAddress: draft.to,
+                      asset: draft.asset,
+                      amount: draft.amount,
+                      memo: draft.memo,
+                    })
+                    .then(settledProblem)
+                : (way === 'fill'
+                    ? pocket.fill(how, draft.amount)
+                    : way === 'takeOut'
+                      ? pocket.takeOut(how, draft.amount)
+                      : pocket.pay(how, draft.to, draft.amount)
+                  ).then((state) => (state === 'done' ? null : 'waiting'));
+            onGo(run);
+          }}
+        />
+      ) : (
+        <div className="first">
+          <p>{words.firstTime}</p>
+          {isReal ? (
+            <>
+              <FullAddress address={draft.to} />
+              <button
+                className="main"
+                type="button"
+                onClick={() => void wallet.markChecked(draft.to).then(() => setMarked(true))}
+              >
+                {words.matches}
+              </button>
+            </>
+          ) : (
+            <button className="main" type="button" onClick={askToPeek}>
+              Look underneath
+            </button>
+          )}
+        </div>
+      )}
+      <div className="buttons">
+        <button type="button" onClick={onBack}>
+          Change it
+        </button>
+      </div>
+    </section>
+  );
+}

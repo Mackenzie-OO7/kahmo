@@ -1,0 +1,433 @@
+/* A working yard: painted signboards, an open rack shed, dockets off a pad and a ruled day book. */
+[data-scene='timber'] {
+  --ink: #2a1f16;
+  --paper: #fbf5e4;
+  --strong: #7c2d1e;
+  --bar: #1f4236;
+  --focus: #14406b;
+  --pine: #e6d5af;
+  --board: #cfae78;
+  --board-edge: #8a6434;
+  --shade: #35271c;
+  color-scheme: light;
+  color: var(--ink);
+  background: var(--pine) url('./boards.svg') 0 0 / 480px 224px;
+  font-family: Podkova, Rockwell, 'Roboto Slab', serif;
+}
+[data-scene='timber'] h1 {
+  font-size: clamp(1.8rem, 6vw, 2.4rem);
+  line-height: 1.12;
+}
+[data-scene='timber'] h2 {
+  font-size: 1.3rem;
+}
+[data-scene='timber'] .home > h1 {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+/* The fascia board over the gate */
+[data-scene='timber'] .bar {
+  background: var(--bar);
+  color: #f6ecd2;
+  border-bottom: 7px solid #142c24;
+}
+[data-scene='timber'] .fascia {
+  font:
+    700 1.4rem/1.1 'Stardos Stencil',
+    Podkova,
+    serif;
+}
+[data-scene='timber'] .bar button {
+  background: none;
+  border: 2px solid #f6ecd2;
+  color: inherit;
+  padding-inline: 0.6rem;
+  font-size: 0.94rem;
+}
+[data-scene='timber'] .bar button.hide {
+  background: #f6ecd2;
+  color: #1f4236;
+}
+[data-scene='timber'] .bar :focus-visible,
+[data-scene='timber'] .places :focus-visible {
+  outline-color: #f6ecd2;
+}
+[data-scene='timber'] .places {
+  background: var(--shade);
+  color: #f6ecd2;
+}
+[data-scene='timber'] .places li + li {
+  border-left: 2px solid #5a4432;
+}
+[data-scene='timber'] .places [aria-current='page'] {
+  background: #f6ecd2;
+  color: var(--ink);
+  font-weight: 700;
+}
+[data-scene='timber'] .places :focus-visible {
+  outline-offset: -6px;
+}
+[data-scene='timber'] .places [aria-current='page']:focus-visible {
+  outline-color: var(--focus);
+}
+
+/* Signboards */
+[data-scene='timber'] :is(.page, .gate, dialog) button {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-bottom-width: 5px;
+}
+[data-scene='timber'] :is(.page, .gate, dialog) button:hover {
+  background: #fff;
+}
+[data-scene='timber'] :is(.page, .gate, dialog) button:active {
+  border-bottom-width: 2px;
+  margin-top: 3px;
+}
+[data-scene='timber'] :is(.page, .gate, dialog) button.main {
+  background: var(--strong);
+  border-color: #4c1a10;
+  color: #fdf3dd;
+  font-weight: 700;
+}
+[data-scene='timber'] :is(.page, .gate, dialog) button.main:hover {
+  background: #692416;
+}
+[data-scene='timber'] :is(.page, .gate, dialog) button.danger {
+  color: #7c1c10;
+}
+[data-scene='timber'] :is(.page, .gate, dialog) button:disabled {
+  background: #ddcfae;
+  border-color: #6f6250;
+  border-bottom-width: 2px;
+  color: #574b3c;
+}
+
+/* The rack shed. Each bay is as wide as the timber in it needs. */
+[data-scene='timber'] .stock h2 {
+  margin-top: 0.25rem;
+}
+[data-scene='timber'] .shed {
+  display: flex;
+  flex-wrap: wrap;
+  border: 9px solid var(--board);
+  border-top: 16px solid #44594f;
+  background: var(--shade);
+  outline: 2px solid var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+}
+[data-scene='timber'] .shed li {
+  position: relative;
+  flex: 1 1 9.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  min-height: 13.5rem;
+  padding: 0.75rem 0 0;
+  border-right: 9px solid var(--board);
+  border-bottom: 9px solid var(--board);
+  margin: 0 -9px -9px 0;
+  touch-action: manipulation;
+}
+[data-scene='timber'] .load {
+  width: 100%;
+  max-width: 13.5rem;
+  height: auto;
+  margin: 0 auto -1px;
+}
+[data-scene='timber'] .tally {
+  position: relative;
+  align-self: start;
+  max-width: calc(100% - 1rem);
+  margin: 0.45rem 0.5rem 0.6rem;
+  padding: 0.3rem 0.75rem 0.35rem;
+  background: var(--paper);
+  line-height: 1.15;
+  transform: rotate(-1.1deg);
+}
+[data-scene='timber'] li:nth-child(even) > .tally {
+  align-self: center;
+  transform: rotate(0.9deg);
+}
+[data-scene='timber'] .tally b {
+  display: block;
+  font:
+    700 1.75rem/1.1 'Stardos Stencil',
+    Podkova,
+    serif;
+  overflow-wrap: anywhere;
+}
+[data-scene='timber'] .tally small {
+  font-size: 0.62em;
+}
+[data-scene='timber'] .shed li > small {
+  padding: 0 0.6rem 0.6rem;
+  color: #fbf5e4;
+}
+[data-scene='timber'] .bark {
+  fill: #5b4027;
+}
+[data-scene='timber'] .wood {
+  fill: #dcb67c;
+}
+[data-scene='timber'] .edge {
+  stroke: #5b4027;
+  stroke-width: 1.5;
+}
+[data-scene='timber'] :is(.ring, .crack) {
+  fill: none;
+  stroke: #ab7f46;
+  stroke-width: 1.3;
+}
+[data-scene='timber'] .crack {
+  stroke: #6e4c28;
+}
+[data-scene='timber'] .paint {
+  fill: #9a3a26;
+}
+[data-scene='timber'] :is(.nail, .hoop) {
+  fill: none;
+  stroke: #aeb4b3;
+  stroke-width: 2.2;
+}
+[data-scene='timber'] .hoop {
+  stroke: #4d5654;
+  stroke-width: 5;
+}
+[data-scene='timber'] .brand {
+  fill: none;
+  stroke: #33200f;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+[data-scene='timber'] .signs {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+[data-scene='timber'] .signs button {
+  min-height: 3.6rem;
+  font-size: 1.12rem;
+}
+
+/* The day book: blue feint, red margin */
+[data-scene='timber'] .history,
+[data-scene='timber'] .page section:has(> .log) {
+  margin-top: 1.5rem;
+}
+[data-scene='timber'] .log {
+  background:
+    linear-gradient(
+      90deg,
+      transparent 5.55rem,
+      #c4574a 5.55rem 5.63rem,
+      transparent 5.63rem 5.77rem,
+      #c4574a 5.77rem 5.83rem,
+      transparent 5.83rem
+    ),
+    #fdfaf0;
+  border: 1px solid #b7a780;
+  border-left: 0.7rem solid #1d3557;
+}
+[data-scene='timber'] .log li {
+  grid-template-columns: 4.85rem 1fr auto;
+  gap: 0.15rem 1.15rem;
+  padding: 0.5rem 0.8rem 0.5rem 0.4rem;
+  border-bottom: 1px solid #a5bfd0;
+}
+[data-scene='timber'] .log li.failed b {
+  text-decoration: line-through;
+}
+
+/* A docket off the pad */
+[data-scene='timber'] .slip,
+[data-scene='timber'] dialog {
+  background: #fdf3cd;
+  border: 1px solid #bfa968;
+}
+[data-scene='timber'] .slip {
+  position: relative;
+  padding: 1.9rem 1.1rem 1.4rem;
+  margin-top: 1rem;
+}
+[data-scene='timber'] .slip::before {
+  content: '';
+  position: absolute;
+  inset: 0.75rem 0 auto;
+  border-top: 3px dotted #b39a56;
+}
+[data-scene='timber'] .slip h1,
+[data-scene='timber'] .slip h2 {
+  margin-top: 0;
+}
+[data-scene='timber'] .field :is(input:not([type='radio']), select, textarea) {
+  background: #fffdf4;
+  border: 1px solid #8d7a48;
+  border-bottom: 3px solid var(--ink);
+}
+[data-scene='timber'] .wrong :is(input, select, textarea) {
+  border-color: #9c1f12;
+}
+[data-scene='timber'] .error {
+  color: #8c1a0e;
+}
+[data-scene='timber'] .seen {
+  margin-top: 0.4rem;
+  color: #7c2d1e;
+}
+[data-scene='timber'] .seen.covered {
+  color: #1f4a3a;
+}
+[data-scene='timber'] .summary > div {
+  border-bottom: 1px solid #a5bfd0;
+}
+[data-scene='timber'] .people li {
+  border-bottom: 2px solid #a98652;
+}
+[data-scene='timber'] .held {
+  padding: 0.5rem 0 0.6rem;
+  border-block: 5px solid var(--shade);
+  font:
+    700 2.3rem/1.2 'Stardos Stencil',
+    Podkova,
+    serif;
+}
+[data-scene='timber'] .journey {
+  position: relative;
+  height: 6.5rem;
+  margin: 1rem 0;
+  border-bottom: 4px solid var(--shade);
+  overflow: hidden;
+}
+[data-scene='timber'] .truck {
+  position: absolute;
+  bottom: -2px;
+  left: 1rem;
+  width: 14rem;
+}
+[data-scene='timber'] .journey.arrived .truck {
+  left: auto;
+  right: -7.5rem;
+}
+[data-scene='timber'] .body {
+  fill: #1f4236;
+}
+[data-scene='timber'] .glass {
+  fill: #cfdcd6;
+}
+[data-scene='timber'] .iron {
+  fill: none;
+  stroke: #2a1f16;
+  stroke-width: 3;
+}
+[data-scene='timber'] .tyre {
+  fill: #2a1f16;
+}
+[data-scene='timber'] .hub {
+  stroke: #cfae78;
+  stroke-width: 6;
+  fill: none;
+}
+[data-scene='timber'] .stamp {
+  position: absolute;
+  left: 0.5rem;
+  top: 1.4rem;
+  padding: 0.15rem 0.8rem;
+  border: 4px solid #27496d;
+  color: #27496d;
+  font:
+    700 1.7rem/1.3 'Stardos Stencil',
+    serif;
+  transform: rotate(-7deg);
+}
+
+/* The gate, shut */
+[data-scene='timber'] .gate h1 {
+  padding: 0.6rem 1rem 0.7rem;
+  background: var(--bar);
+  color: #f6ecd2;
+  font:
+    700 2.3rem/1.15 'Stardos Stencil',
+    Podkova,
+    serif;
+  text-align: center;
+  border-bottom: 6px solid #142c24;
+}
+[data-scene='timber'] .gate form,
+[data-scene='timber'] .gate > p {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  margin: 0 0.75rem;
+  padding: 0.25rem 1.1rem 1.4rem;
+}
+[data-scene='timber'] .gate > p {
+  padding-top: 1rem;
+}
+[data-scene='timber'] .warning {
+  padding: 0.8rem 1rem;
+  background: var(--paper);
+  border-left: 0.6rem solid var(--strong);
+}
+.scene.timber {
+  background: #35271c;
+  color: #f6ecd2;
+  font-family: Podkova, serif;
+}
+.scene.timber .bark {
+  fill: #5b4027;
+}
+.scene.timber .wood {
+  fill: #dcb67c;
+}
+.scene.timber :is(.ring, .crack) {
+  fill: none;
+  stroke: #ab7f46;
+  stroke-width: 1.3;
+}
+
+@media (min-width: 50rem) {
+  [data-scene='timber'] .bar {
+    padding-block: 0.9rem;
+  }
+  [data-scene='timber'] .bar button {
+    padding-inline: 1rem;
+    font-size: 1rem;
+  }
+  [data-scene='timber'] .fascia {
+    font-size: 2.3rem;
+  }
+  [data-scene='timber'] .bar,
+  [data-scene='timber'] .places ul {
+    padding-inline: max(1rem, calc((100vw - 66rem) / 2));
+    max-width: none;
+  }
+  [data-scene='timber'] .places li {
+    flex: 0 0 auto;
+    min-width: 8.5rem;
+  }
+  [data-scene='timber'] .page:has(.home) {
+    max-width: 68rem;
+  }
+  /* The shed stands on the left, and the day book lies open beside it. */
+  [data-scene='timber'] .home {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    gap: 0 2.5rem;
+    align-items: start;
+  }
+  [data-scene='timber'] .home > * {
+    grid-column: 1;
+  }
+  [data-scene='timber'] .home > section.history {
+    grid-column: 2;
+    grid-row: 1 / span 12;
+    margin-top: 0;
+  }
+  [data-scene='timber'] .home > .history h2 {
+    margin-top: 0.25rem;
+  }
+}

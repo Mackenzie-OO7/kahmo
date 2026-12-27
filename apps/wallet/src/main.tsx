@@ -1,0 +1,41 @@
+import { createRoot } from 'react-dom/client';
+import type { ThemeId } from '@kahmo/disguise';
+import { Pocket, POOL_ID } from './pocket/pocket.ts';
+import { openDisk } from './state/disk.ts';
+import { Wallet } from './state/wallet.ts';
+import { createHorizon } from './stellar/horizon.ts';
+import { App } from './ui/App.tsx';
+import '@fontsource/podkova/400.css';
+import '@fontsource/podkova/700.css';
+import '@fontsource/stardos-stencil/700.css';
+import '@fontsource/alegreya-sans/400.css';
+import '@fontsource/alegreya-sans/700.css';
+import '@fontsource/alegreya/500-italic.css';
+import './ui/base.css';
+import './ui/timber/timber.css';
+import './ui/sea/sea.css';
+
+const LOOK = 'look';
+const root = createRoot(document.getElementById('root')!);
+
+try {
+  const disk = await openDisk();
+  // The look is the only thing kept in the open, so the lock screen can wear it.
+  const wallet = new Wallet({
+    disk,
+    horizon: createHorizon(),
+    poolId: POOL_ID,
+    readTheme: (): ThemeId => (localStorage.getItem(LOOK) === 'sea' ? 'sea' : 'timber'),
+    writeTheme: (theme) => localStorage.setItem(LOOK, theme),
+  });
+  root.render(<App wallet={wallet} pocket={new Pocket(wallet, __SPP__)} />);
+  // Asks the browser not to clear our storage when space runs low.
+  void navigator.storage.persist?.();
+} catch {
+  root.render(
+    <main className="gate">
+      <h1>This page can not save anything</h1>
+      <p>The browser refused storage. Private windows often do. Open it in a normal window.</p>
+    </main>,
+  );
+}

@@ -1,0 +1,464 @@
+export type ThemeId = 'timber' | 'sea';
+
+/** What a token is dressed as, in words a person would say out loud. */
+export interface Goods {
+  one: string;
+  many: string;
+}
+
+export type GoodsKey = 'xlm' | 'usdc' | 'eurc' | 'unknown';
+
+/** Everything that happens in a wallet. */
+export type ActionKey =
+  | 'sent'
+  | 'received'
+  | 'opened'
+  | 'filled'
+  | 'takenOut'
+  | 'paidPrivately'
+  | 'receivedPrivately'
+  | 'other';
+
+/** Every reason something can go wrong, so no screen has to fall back on wallet words. */
+export type ProblemKey =
+  | 'wrongCode'
+  | 'offline'
+  | 'self'
+  | 'notEnough'
+  | 'noFeeMoney'
+  | 'noHolding'
+  | 'frozen'
+  | 'receiverMissing'
+  | 'openingTooSmall'
+  | 'receiverCannotHold'
+  | 'receiverFull'
+  | 'receiverFrozen'
+  | 'memoNeeded'
+  | 'memoTooLong'
+  | 'busy'
+  | 'refused'
+  | 'expired'
+  | 'waiting'
+  | 'amountFormat'
+  | 'amountDecimals'
+  | 'amountZero'
+  | 'amountLarge'
+  | 'addressInvalid'
+  | 'addressSecret'
+  | 'addressContract'
+  | 'addressShared'
+  | 'nameBad'
+  | 'nameTaken'
+  | 'notRegistered'
+  | 'pocketLimit'
+  | 'pocketPaused'
+  | 'pocketSplit'
+  | 'pocketFailed'
+  | 'goodsCodeBad'
+  | 'goodsMakerMissing'
+  | 'goodsOwn'
+  | 'goodsHeld'
+  | 'goodsRoom'
+  | 'goodsNotEmpty'
+  | 'goodsNameBad'
+  | 'goodsNameTells'
+  | 'goodsNameTaken'
+  | 'goodsRefused'
+  | 'unknown';
+
+export interface Words {
+  /** Page title and main heading. */
+  title: string;
+  home: string;
+  stock: string;
+  stockEmpty: string;
+  notOpen: string;
+  notOpenHelp: string;
+  starter: string;
+  people: string;
+  person: string;
+  addPerson: string;
+  peopleEmpty: string;
+  personAddress: string;
+  personName: string;
+  personNameHelp: string;
+  send: string;
+  sendTo: string;
+  sendWhat: string;
+  sendAmount: string;
+  sendNote: string;
+  available: string;
+  review: string;
+  confirm: string;
+  firstTime: string;
+  matches: string;
+  receive: string;
+  receiveHelp: string;
+  history: string;
+  historyEmpty: string;
+  settings: string;
+  backOffice: string;
+  pocket: string;
+  pocketAbout: string;
+  pocketSetup: string;
+  pocketSetupHelp: string;
+  fill: string;
+  payPrivately: string;
+  takeOut: string;
+  receivePrivately: string;
+  seen: string;
+  unseen: string;
+  onlyPublic: string;
+  fee: string;
+  code: string;
+  open: string;
+  lock: string;
+  working: string;
+  done: string;
+  refresh: string;
+  otherTab: string;
+  useHere: string;
+  /** The page where tokens are added, named and removed. */
+  manage: string;
+  addGoods: string;
+  goodsCode: string;
+  goodsCodeHelp: string;
+  goodsMaker: string;
+  lookUp: string;
+  goodsFound: string;
+  goodsRight: string;
+  makeRoom: string;
+  goodsName: string;
+  pickForMe: string;
+  ownName: string;
+  ownNameHelp: string;
+  clearOut: string;
+  goodsNotCleared: string;
+  /** Steps of a private payment, in order. */
+  steps: { getReady: string; catchUp: string; prove: string; sign: string; submit: string };
+}
+
+export type Problems = Record<ProblemKey, string>;
+
+export interface Theme {
+  id: ThemeId | 'real';
+  goods: Record<GoodsKey, Goods>;
+  /** Spare goods for tokens the user adds. Both looks have the same number of them. */
+  more: readonly Goods[];
+  /** Put in front of spare goods once each has been used. */
+  kinds: readonly string[];
+  actions: Record<ActionKey, string>;
+  words: Words;
+  problems: Problems;
+}
+
+export const timber: Theme = {
+  id: 'timber',
+  goods: {
+    usdc: { one: 'log', many: 'logs' },
+    xlm: { one: 'nail', many: 'nails' },
+    eurc: { one: 'plank', many: 'planks' },
+    unknown: { one: 'unmarked crate', many: 'unmarked crates' },
+  },
+  more: [
+    { one: 'door', many: 'doors' },
+    { one: 'fence post', many: 'fence posts' },
+    { one: 'shingle', many: 'shingles' },
+    { one: 'ladder', many: 'ladders' },
+    { one: 'window frame', many: 'window frames' },
+    { one: 'pallet', many: 'pallets' },
+    { one: 'gate', many: 'gates' },
+    { one: 'trestle', many: 'trestles' },
+  ],
+  kinds: ['oak', 'pine', 'cedar', 'birch'],
+  actions: {
+    sent: 'Delivered to',
+    received: 'Came in from',
+    opened: 'Yard opened by',
+    filled: 'Loaded onto the van',
+    takenOut: 'Unloaded from the van',
+    paidPrivately: 'Van run to',
+    receivedPrivately: 'Van came back with a load',
+    other: 'Yard work',
+  },
+  words: {
+    title: 'Timber Yard',
+    home: 'Yard',
+    stock: 'In the racks',
+    stockEmpty: 'The racks are empty.',
+    notOpen: 'The yard is not open yet',
+    notOpenHelp:
+      'It opens when the first load of nails arrives. You can order a free starter load.',
+    starter: 'Order a starter load',
+    people: 'Customers',
+    person: 'Customer',
+    addPerson: 'Add a customer',
+    peopleEmpty: 'No customers written down yet.',
+    personAddress: 'Yard number',
+    personName: 'Name on the board',
+    personNameHelp: 'Leave it empty and one is made up for you.',
+    send: 'Write a docket',
+    sendTo: 'Deliver to',
+    sendWhat: 'Goods',
+    sendAmount: 'How many',
+    sendNote: 'Note for the driver',
+    available: 'Ready to go',
+    review: 'Read the docket back',
+    confirm: 'Sign the docket',
+    firstTime:
+      'This is the first load for this customer. Look underneath and check the yard number.',
+    matches: 'The yard number is right',
+    receive: 'Take a delivery',
+    receiveHelp: 'Your yard number is kept underneath. Look underneath to show it.',
+    history: 'Day book',
+    historyEmpty: 'Nothing written in the book yet.',
+    settings: 'Office',
+    backOffice: 'Back office',
+    pocket: 'The van',
+    pocketAbout:
+      'Loads on the van go out under a cover. Nobody on the road can see what is on it or where it stops.',
+    pocketSetup: 'Get the van ready',
+    pocketSetupHelp: 'You do this once. It takes about a minute.',
+    fill: 'Load the van',
+    payPrivately: 'Send the van out',
+    takeOut: 'Unload the van',
+    receivePrivately: 'Let a van in',
+    seen: 'Anyone on the road can see this',
+    unseen: 'Goes under the cover',
+    onlyPublic:
+      'This customer has no covered bay, so the van can not stop there. You can write a docket instead, but anyone on the road can see it.',
+    fee: 'Haulage',
+    code: 'Gate code',
+    open: 'Open the gate',
+    lock: 'Shut the gate',
+    working: 'Out for delivery',
+    done: 'Signed for',
+    refresh: 'Check the racks again',
+    otherTab: 'The yard is already open in another tab.',
+    useHere: 'Open it here instead',
+    manage: 'Add or rename goods',
+    addGoods: 'Make room for new goods',
+    goodsCode: 'Stencil on the crate',
+    goodsCodeHelp: 'Copy it exactly. Capital and small letters are different.',
+    goodsMaker: "Maker's mark",
+    lookUp: 'Find it',
+    goodsFound: 'It was found. Look underneath and check it before you make room.',
+    goodsRight: 'These are the right goods',
+    makeRoom: 'Make room',
+    goodsName: 'What to call it',
+    pickForMe: 'Pick for me',
+    ownName: 'A name of your own',
+    ownNameHelp: 'Write it the way it sounds after a number, like roof tiles.',
+    clearOut: 'Clear the rack',
+    goodsNotCleared: 'The maker has not cleared these for your yard yet.',
+    steps: {
+      getReady: 'Warming up the van',
+      catchUp: 'Reading the road book',
+      prove: 'Tying down the cover',
+      sign: 'Signing the load out',
+      submit: 'On the road',
+    },
+  },
+  problems: {
+    wrongCode: 'That is not the gate code.',
+    offline: 'No word from the road. What you see may be out of date.',
+    self: 'That is your own yard.',
+    notEnough: 'There are not that many in the racks. A few nails always stay behind.',
+    noFeeMoney: 'Not enough nails left for haulage.',
+    noHolding: 'You have no rack for these.',
+    frozen: 'The supplier has put a hold on these.',
+    receiverMissing: 'That yard is not open yet. Send at least 1 nail first to open it.',
+    openingTooSmall: 'That yard is not open yet. It takes at least 1 nail to open it.',
+    receiverCannotHold: 'This customer has no rack for these.',
+    receiverFull: 'This customer has no room for that many.',
+    receiverFrozen: 'The supplier has put a hold on this customer.',
+    memoNeeded: 'This customer needs a note for the driver.',
+    memoTooLong: 'The note is too long for the docket.',
+    busy: 'Another load is still on the road. Wait for it to come back.',
+    refused: 'The load was turned back. Nothing left the yard.',
+    expired: 'The truck never left. Nothing was delivered, so you can try again.',
+    waiting: 'Still no word from the road. The yard keeps asking. Do not write it again.',
+    amountFormat: 'Write it as a number, like 20 or 3.5.',
+    amountDecimals: 'Too many digits after the point. Seven is the most.',
+    amountZero: 'Write more than zero.',
+    amountLarge: 'That is more than any yard could hold.',
+    addressInvalid: 'That is not a yard number. Check for a missing or wrong letter.',
+    addressSecret: 'That was a secret, not a yard number. It has been cleared. Never share it.',
+    addressContract: 'That number belongs to a machine, not a yard.',
+    addressShared: 'That is a shared yard number. Ask for the plain one and a note for the driver.',
+    nameBad: 'Use up to 28 letters, numbers and spaces.',
+    nameTaken: 'Another customer already has that name.',
+    notRegistered: 'This customer has no covered bay.',
+    pocketLimit: 'The van takes between 1 and 100 in one load.',
+    pocketPaused: 'The van is not taking loads right now.',
+    pocketSplit: 'That is too much for one run. Try a smaller load.',
+    pocketFailed: 'The van came back. Check the van before you try again.',
+    goodsCodeBad: 'A stencil has 1 to 12 letters and numbers.',
+    goodsMakerMissing: 'No maker has that mark. Check it again.',
+    goodsOwn: 'That is your own mark. You can not store what you make yourself.',
+    goodsHeld: 'There is already room for these.',
+    goodsRoom: 'Making room keeps half a nail back, and there are not enough nails.',
+    goodsNotEmpty: 'Only an empty rack can be cleared.',
+    goodsNameBad: 'Start with a letter. Use up to 28 letters, numbers and spaces.',
+    goodsNameTells: 'That name gives away what it is. Pick another one.',
+    goodsNameTaken: 'Something in the yard already has that name.',
+    goodsRefused: 'It was turned back. Nothing changed in the racks.',
+    unknown: 'Something broke in the yard. Nothing was sent.',
+  },
+};
+
+export const sea: Theme = {
+  id: 'sea',
+  goods: {
+    usdc: { one: 'pearl', many: 'pearls' },
+    xlm: { one: 'shell', many: 'shells' },
+    eurc: { one: 'coral branch', many: 'coral branches' },
+    unknown: { one: 'unnamed find', many: 'unnamed finds' },
+  },
+  more: [
+    { one: 'starfish', many: 'starfish' },
+    { one: 'sea urchin', many: 'sea urchins' },
+    { one: 'sponge', many: 'sponges' },
+    { one: 'anemone', many: 'anemones' },
+    { one: 'barnacle', many: 'barnacles' },
+    { one: 'glass float', many: 'glass floats' },
+    { one: 'kelp strand', many: 'kelp strands' },
+    { one: 'shark tooth', many: 'shark teeth' },
+  ],
+  kinds: ['striped', 'pale', 'spotted', 'giant'],
+  actions: {
+    sent: 'Carried out to',
+    received: 'Washed in from',
+    opened: 'Station first reached by',
+    filled: 'Gathered into the net',
+    takenOut: 'Let out of the net',
+    paidPrivately: 'Night drift to',
+    receivedPrivately: 'Drifted in after dark',
+    other: 'Survey work',
+  },
+  words: {
+    title: 'Deep Sea',
+    home: 'Station',
+    stock: 'On the sea bed',
+    stockEmpty: 'Nothing on the sea bed yet.',
+    notOpen: 'This station is not on the chart yet',
+    notOpenHelp: 'It appears when the first shells reach it. You can call for a free first haul.',
+    starter: 'Call for a first haul',
+    people: 'Creatures',
+    person: 'Creature',
+    addPerson: 'Log a creature',
+    peopleEmpty: 'No creatures logged yet.',
+    personAddress: 'Chart mark',
+    personName: 'Name in the log',
+    personNameHelp: 'Leave it empty and one is made up for you.',
+    send: 'Send out',
+    sendTo: 'Carry to',
+    sendWhat: 'Finds',
+    sendAmount: 'How many',
+    sendNote: 'Log note',
+    available: 'Within reach',
+    review: 'Read the log entry',
+    confirm: 'Let it go',
+    firstTime:
+      'This is the first time you send to this creature. Look underneath and check the chart mark.',
+    matches: 'The chart mark is right',
+    receive: 'Bring in',
+    receiveHelp: 'Your chart mark is kept underneath. Look underneath to show it.',
+    history: 'Dive log',
+    historyEmpty: 'Nothing logged yet.',
+    settings: 'Instruments',
+    backOffice: 'Sealed locker',
+    pocket: 'The net',
+    pocketAbout:
+      'What is in the net moves after dark. Nobody on the surface can see how much moves or who it reaches.',
+    pocketSetup: 'Mend the net',
+    pocketSetupHelp: 'You do this once. It takes about a minute.',
+    fill: 'Fill the net',
+    payPrivately: 'Drift by night',
+    takeOut: 'Empty the net',
+    receivePrivately: 'Wait for a drift',
+    seen: 'Anyone at the surface can see this',
+    unseen: 'Moves after dark',
+    onlyPublic:
+      'This creature does not come out at night, so a drift can not reach it. You can send by day instead, but anyone at the surface can see it.',
+    fee: 'Current',
+    code: 'Hatch code',
+    open: 'Go down',
+    lock: 'Surface',
+    working: 'Sinking',
+    done: 'Reached the bottom',
+    refresh: 'Take a new sounding',
+    otherTab: 'The station is already open in another tab.',
+    useHere: 'Go down here instead',
+    manage: 'Add or rename finds',
+    addGoods: 'Make a bed for new finds',
+    goodsCode: 'Mark on the sample jar',
+    goodsCodeHelp: 'Copy it exactly. Capital and small letters are different.',
+    goodsMaker: 'Home waters',
+    lookUp: 'Search the chart',
+    goodsFound: 'It is on the chart. Look underneath and check it before you make a bed.',
+    goodsRight: 'These are the right finds',
+    makeRoom: 'Make a bed',
+    goodsName: 'What to call it',
+    pickForMe: 'Pick for me',
+    ownName: 'A name of your own',
+    ownNameHelp: 'Write it the way it sounds after a number, like old anchors.',
+    clearOut: 'Clear the bed',
+    goodsNotCleared: 'Whoever grew these has not let your station keep them yet.',
+    steps: {
+      getReady: 'Checking the net',
+      catchUp: 'Reading the tide tables',
+      prove: 'Waiting for dark',
+      sign: 'Letting go of the line',
+      submit: 'Drifting',
+    },
+  },
+  problems: {
+    wrongCode: 'That is not the hatch code.',
+    offline: 'No signal from the surface. What you see may be out of date.',
+    self: 'That is your own station.',
+    notEnough: 'There are not that many on the sea bed. A few shells always stay behind.',
+    noFeeMoney: 'Not enough shells left for the current.',
+    noHolding: 'You have no bed for these.',
+    frozen: 'These are held fast by whoever grew them.',
+    receiverMissing: 'That station is not on the chart yet. Send at least 1 shell first.',
+    openingTooSmall: 'That station is not on the chart yet. It takes at least 1 shell to reach it.',
+    receiverCannotHold: 'This creature has no bed for these.',
+    receiverFull: 'This creature has no room for that many.',
+    receiverFrozen: 'This creature is held fast and can not take these.',
+    memoNeeded: 'This creature needs a log note.',
+    memoTooLong: 'The log note is too long.',
+    busy: 'Something is still sinking. Wait for it to settle.',
+    refused: 'The current turned it back. Nothing left the station.',
+    expired: 'It never left the station. Nothing was sent, so you can try again.',
+    waiting: 'Still no sounding. The station keeps listening. Do not send it again.',
+    amountFormat: 'Write it as a number, like 20 or 3.5.',
+    amountDecimals: 'Too many digits after the point. Seven is the most.',
+    amountZero: 'Write more than zero.',
+    amountLarge: 'The sea does not hold that many.',
+    addressInvalid: 'That is not a chart mark. Check for a missing or wrong letter.',
+    addressSecret: 'That was a secret, not a chart mark. It has been cleared. Never share it.',
+    addressContract: 'That mark belongs to a machine, not a creature.',
+    addressShared: 'That is a shared chart mark. Ask for the plain one and a log note.',
+    nameBad: 'Use up to 28 letters, numbers and spaces.',
+    nameTaken: 'Another creature already has that name.',
+    notRegistered: 'This creature does not come out at night.',
+    pocketLimit: 'The net takes between 1 and 100 at a time.',
+    pocketPaused: 'The net can not be filled right now.',
+    pocketSplit: 'That is too much for one drift. Try fewer.',
+    pocketFailed: 'It drifted back. Check the net before you try again.',
+    goodsCodeBad: 'A mark has 1 to 12 letters and numbers.',
+    goodsMakerMissing: 'No such waters on the chart. Check it again.',
+    goodsOwn: 'Those are your own waters. You can not keep what you grow yourself.',
+    goodsHeld: 'There is already a bed for these.',
+    goodsRoom: 'A new bed keeps half a shell back, and there are not enough shells.',
+    goodsNotEmpty: 'Only an empty bed can be cleared.',
+    goodsNameBad: 'Start with a letter. Use up to 28 letters, numbers and spaces.',
+    goodsNameTells: 'That name gives away what it is. Pick another one.',
+    goodsNameTaken: 'Something on the sea bed already has that name.',
+    goodsRefused: 'The current turned it back. Nothing changed on the sea bed.',
+    unknown: 'An instrument failed. Nothing was sent.',
+  },
+};
+
+export const themes: Record<ThemeId, Theme> = { timber, sea };
