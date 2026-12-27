@@ -308,6 +308,26 @@ input[type='radio'] {
 .summary + .seen {
   margin-top: 1rem;
 }
+/* Written under the name, like a note in the margin. Both looks style buttons on a page. */
+.page .log button.keep.keep {
+  display: block;
+  min-height: 1.8rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.88rem;
+  line-height: 1.8rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.page .log button.keep.keep:hover {
+  text-decoration-thickness: 2px;
+}
+.practice {
+  margin-top: 1.5rem;
+}
 .log b {
   text-align: right;
   font-variant-numeric: lining-nums tabular-nums;

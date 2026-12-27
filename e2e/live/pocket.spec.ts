@@ -112,9 +112,13 @@ test('fill, pay privately, receive, take out', async ({ browser }) => {
   for (const address of [adaMain, adaPocket, obiMain, obiPocket])
     expect(address).toMatch(/^G[A-Z2-7]{55}$/);
 
+  // B stands in for the project's practice account, which is only ever paid.
+  await ada.context.route('**/practice.json', (route) =>
+    route.fulfill({ json: { address: obiPocket } }),
+  );
   await nav(ada.page, 2);
-  await ada.page.locator('input.hidden-text').fill(obiPocket!);
-  await ada.page.locator('form.add .main').click();
+  await ada.page.getByRole('button', { name: 'Add a practice customer' }).click();
+  await expect(ada.page.locator('.people li')).toContainText('Practice Pal');
   await nav(ada.page, 1);
   await move(ada.page, 1, '20', 'fill');
   await expect(ada.page.locator('.held')).toHaveText('20 nails', { timeout: 60_000 });

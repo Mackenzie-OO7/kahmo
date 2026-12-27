@@ -91,6 +91,17 @@ export const real: Theme = {
     ownNameHelp: 'Write it the way it sounds after a number, like roof tiles.',
     clearOut: 'Remove this token',
     goodsNotCleared: 'The issuer has not approved your account for this token yet.',
+    keepPerson: 'Save',
+    practice: 'Add a practice contact',
+    practiceHelp:
+      'A test account that belongs to this project, so you can try a private payment on your own. It keeps whatever you send.',
+    copyTitle: 'Names backup',
+    copyHelp:
+      'It holds your contacts and your names for tokens, not your payments. Only a wallet with the same recovery phrase can open it. When you load a file, its names replace the ones here.',
+    copySave: 'Save a names file',
+    copySaved: 'The names file is in your downloads.',
+    copyLoad: 'Load a names file',
+    copyLoaded: 'Your names are loaded.',
     steps: {
       getReady: 'Getting the pocket ready',
       catchUp: 'Reading new activity',
@@ -146,6 +157,7 @@ export const real: Theme = {
     goodsNameTells: 'That name gives away what the token is. Pick another one.',
     goodsNameTaken: 'Another token already has that name.',
     goodsRefused: 'Stellar refused the change. Your tokens are as they were.',
+    copyBad: 'That is not a names file from this wallet, or it is damaged. Nothing changed.',
     unknown: 'Something went wrong. Nothing was sent.',
   },
 };

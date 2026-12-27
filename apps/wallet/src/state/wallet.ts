@@ -47,6 +47,7 @@ import {
   type Book,
 } from './book.ts';
 import type { Disk, Tries } from './disk.ts';
+import { packNotes, readNotes, withNotes } from './notes.ts';
 
 export class TooSoon extends Error {
   constructor(readonly until: number) {
@@ -288,8 +289,9 @@ export class Wallet {
   }
 
   /** Changes the book and resolves once it is on disk. Changes run one after another. */
-  update(change: (book: Book) => Book): Promise<Book> {
-    return this.#inOrder(async () => {
+  async update(change: (book: Book) => Book): Promise<Book> {
+    const before = this.view.book?.people;
+    const saved = await this.#inOrder(async () => {
       const [key, book] = [this.#everydayKey, this.view.book];
       if (!key || !book) throw new Error('locked');
       const next = change(book);
@@ -299,6 +301,8 @@ export class Wallet {
       if (this.#everydayKey === key) this.#set({ book: next });
       return next;
     });
+    if (saved.people !== before) await this.#settleStrangers();
+    return saved;
   }
 
   async setTheme(theme: ThemeId): Promise<void> {
@@ -315,8 +319,11 @@ export class Wallet {
     return saved ?? this.view.strangers[address] ?? '';
   }
 
-  async #nameStrangers(addresses: readonly (string | null)[]): Promise<void> {
-    const strangers = { ...this.view.strangers };
+  async #nameStrangers(
+    addresses: readonly (string | null)[],
+    known = this.view.strangers,
+  ): Promise<void> {
+    const strangers = { ...known };
     for (const address of new Set(addresses)) {
       const book = this.view.book;
       if (!address || !book || !this.#names) continue;
@@ -324,6 +331,19 @@ export class Wallet {
       strangers[address] = await this.suggestName(address, Object.values(strangers));
     }
     if (this.view.book) this.#set({ strangers });
+  }
+
+  /** Someone saved may now have a stranger's name, or a saved person may be a stranger again. */
+  async #settleStrangers(): Promise<void> {
+    const { book, strangers, history } = this.view;
+    if (!book) return;
+    const kept = Object.entries(strangers).filter(
+      ([address, name]) => !findPerson(book, address) && !nameTaken(book, name),
+    );
+    await this.#nameStrangers(
+      [...Object.keys(strangers), ...history.map(({ other }) => other)],
+      Object.fromEntries(kept),
+    );
   }
 
   async suggestName(address: string, alsoTaken: readonly string[] = []): Promise<string> {
@@ -355,6 +375,18 @@ export class Wallet {
   async markChecked(address: string): Promise<void> {
     await this.savePerson(address);
     await this.update((book) => putPerson(book, { ...findPerson(book, address)!, checked: true }));
+  }
+
+  // Names file
+
+  /** Every name in the book as a locked file. */
+  copyNames(): Promise<string> {
+    return packNotes(this.view.book!);
+  }
+
+  async loadNames(text: string): Promise<void> {
+    const notes = await readNotes(this.view.book!, text);
+    await this.update((book) => withNotes(book, notes));
   }
 
   // Tokens

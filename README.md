@@ -16,6 +16,8 @@ It also has a private pocket. Payments from the pocket hide who was paid and how
 - Two disguises, Timber Yard and Deep Sea, each with its own words, drawings and layout. The disguise covers the page, the browser tab and what a screen reader says.
 - "Look underneath" shows the real amounts, tokens and addresses for a time you choose.
 - The first payment to anyone needs you to check their real address, so a disguise can never hide a swapped one.
+- Saves someone from your history in one tap. Your first payment to them still needs their real address checked.
+- Backs up your names to a locked file that only a wallet with the same recovery phrase can open.
 - A private pocket with its own key: fill it, pay from it privately, receive into it, or take money back out.
 
 ## Run it
@@ -35,7 +37,11 @@ Then:
 1. Choose a look and make a new wallet. Write the words down, they are asked for again.
 2. Press the button that gets starter nails (or shells). That is 10,000 test XLM.
 3. Open **The van** (or **The net**) and set it up. This lists the pocket in the public key registry.
-4. Fill it with up to 100, then pay someone privately. They must have set up their own pocket, and they give you the private address from their receive page.
+4. Fill it with up to 100, then pay someone privately. They must have set up their own pocket, and they give you the private address from their receive page. To try it alone, add the practice customer from the **Customers** page.
+
+### The practice customer
+
+This is a test account that only receives. Its address is in `apps/wallet/public/practice.json`, so you can compare it on your first payment. While the address there is `null`, the button is hidden. To set one up, make a wallet in Kahmo, set up its pocket, and copy the private address from its receive page into that file. Then build again.
 
 Proofs are made on your own device. On an 8 core laptop a private payment takes about 20 to 40 seconds. On a slow connection moving money took just over a minute.
 
@@ -107,7 +113,7 @@ The browser tests need Chromium once: `npx playwright install chromium`.
 - The library stops any proof after 30 seconds, so slow phones may not manage private payments.
 - The pocket's first fee money comes from the testnet faucet. Mainnet would need another way that does not link the pocket to you.
 - Hiding on the ledger is not hiding from servers. The Stellar server the app talks to can see that one device asks about both your main account and your pocket. A VPN helps.
-- Names you type or pick yourself are kept on the device. Restoring from the phrase brings back the made-up names, not yours. A made-up token name can change if you hold different tokens by then.
+- Restoring from the phrase brings back the made-up names. Names you typed or picked come back only from a names file, which you save and load in the settings. The list of past private payments is not in it and does not come back. A made-up token name can change if you hold different tokens by then.
 
 ## License
 

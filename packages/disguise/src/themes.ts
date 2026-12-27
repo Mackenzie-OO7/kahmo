@@ -64,6 +64,7 @@ export type ProblemKey =
   | 'goodsNameTells'
   | 'goodsNameTaken'
   | 'goodsRefused'
+  | 'copyBad'
   | 'unknown';
 
 export interface Words {
@@ -134,6 +135,16 @@ export interface Words {
   ownNameHelp: string;
   clearOut: string;
   goodsNotCleared: string;
+  /** Saves someone from the history. Their name follows it. */
+  keepPerson: string;
+  practice: string;
+  practiceHelp: string;
+  copyTitle: string;
+  copyHelp: string;
+  copySave: string;
+  copySaved: string;
+  copyLoad: string;
+  copyLoaded: string;
   /** Steps of a private payment, in order. */
   steps: { getReady: string; catchUp: string; prove: string; sign: string; submit: string };
 }
@@ -251,6 +262,17 @@ export const timber: Theme = {
     ownNameHelp: 'Write it the way it sounds after a number, like roof tiles.',
     clearOut: 'Clear the rack',
     goodsNotCleared: 'The maker has not cleared these for your yard yet.',
+    keepPerson: 'Write down',
+    practice: 'Add a practice customer',
+    practiceHelp:
+      'A practice customer lets you try the van on your own. They keep whatever you send.',
+    copyTitle: 'Spare copy of the books',
+    copyHelp:
+      'It holds the names on your board and your racks. Only this yard can read it. When you use a copy, its names replace the ones here.',
+    copySave: 'Make a spare copy',
+    copySaved: 'The spare copy is in your downloads.',
+    copyLoad: 'Use a spare copy',
+    copyLoaded: 'The names are back on the board.',
     steps: {
       getReady: 'Warming up the van',
       catchUp: 'Reading the road book',
@@ -303,6 +325,7 @@ export const timber: Theme = {
     goodsNameTells: 'That name gives away what it is. Pick another one.',
     goodsNameTaken: 'Something in the yard already has that name.',
     goodsRefused: 'It was turned back. Nothing changed in the racks.',
+    copyBad: 'That is not a spare copy from this yard, or it is damaged. Nothing changed.',
     unknown: 'Something broke in the yard. Nothing was sent.',
   },
 };
@@ -405,6 +428,17 @@ export const sea: Theme = {
     ownNameHelp: 'Write it the way it sounds after a number, like old anchors.',
     clearOut: 'Clear the bed',
     goodsNotCleared: 'Whoever grew these has not let your station keep them yet.',
+    keepPerson: 'Log this one',
+    practice: 'Log a practice creature',
+    practiceHelp:
+      'A practice creature lets you try a night drift on your own. It keeps whatever you send.',
+    copyTitle: 'Spare copy of the log',
+    copyHelp:
+      'It holds the names in your log and on the sea bed. Only this station can read it. When you use a copy, its names replace the ones here.',
+    copySave: 'Make a spare copy',
+    copySaved: 'The spare copy is in your downloads.',
+    copyLoad: 'Use a spare copy',
+    copyLoaded: 'The names are back in the log.',
     steps: {
       getReady: 'Checking the net',
       catchUp: 'Reading the tide tables',
@@ -457,6 +491,7 @@ export const sea: Theme = {
     goodsNameTells: 'That name gives away what it is. Pick another one.',
     goodsNameTaken: 'Something on the sea bed already has that name.',
     goodsRefused: 'The current turned it back. Nothing changed on the sea bed.',
+    copyBad: 'That is not a spare copy from this station, or it is damaged. Nothing changed.',
     unknown: 'An instrument failed. Nothing was sent.',
   },
 };

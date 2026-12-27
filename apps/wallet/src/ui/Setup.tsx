@@ -179,7 +179,7 @@ export function Setup() {
         <Heading>Type your recovery phrase</Heading>
         <Field
           label="Recovery phrase"
-          help="All the words with spaces between them. Your made-up names come back too, but names you typed yourself do not."
+          help="All the words with spaces between them. Your made-up names come back too. If you saved a names file, load it in the settings afterwards."
           error={error}
         >
           {({ id, describedBy, invalid }) => (

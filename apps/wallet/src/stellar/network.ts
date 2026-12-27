@@ -7,6 +7,8 @@ export const NETWORK = {
   horizon: 'https://horizon-testnet.stellar.org',
   rpc: 'https://soroban-testnet.stellar.org',
   faucet: 'https://friendbot.stellar.org',
+  /** The account the faucet sends from. It is not a person. */
+  faucetAddress: 'GAIH3ULLFQ4DGSECF2AR555KZ4KNDGEKN4AFI4SU2M7B43MGK3QJZNSR',
 } as const;
 
 export type Asset = { code: 'XLM'; issuer: null } | { code: string; issuer: string };

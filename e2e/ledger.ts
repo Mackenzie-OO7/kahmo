@@ -5,9 +5,11 @@ export const PHRASE = 'illness spike retreat truth genius clock brain pass fit c
 export const ME = 'GDRXE2BQUC3AZNPVFSCEZ76NJ3WWL25FYFK6RGZGIEKWE4SOOHSUJUJ6';
 export const FRIENDS = [
   'GA5WUJ54Z23KILLCUOUNAKTPBVZWKMQVO4O6EQ5GHLAERIMLLHNCSKYH',
-  'GCRUBYJ3J3PGVBUQP5YVO5W5PQIUKMV5FKKKU4OG4NMNOC5AE3TG6OTW',
+  'GCJOJQV2JK7RVRSD64WPIWETTAKIMJA3HC7MLZ3VURDQTWIWL27ZFMUJ',
   'GAQNFJEZWLX4MX6YFKQEPAXUH6SJRTTD4EAWGYOA34WNHNPW5EJXU4VV',
 ] as const;
+/** A made-up address. Stands in for the project's own practice account. */
+export const PRACTICE = 'GDRZJPWZ7OVPVSNYUW6XCJBE33FBWH72IK44MLVDSPVCHVUTG4TJLOJH';
 export const USDC = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5';
 const EURC = 'GB3Q6QDZYTHWT7E5PVS3W7FUT5GVAFC5KSZFFLPU25GO7VTC3NM2ZTVO';
 /** Two tokens from issuers the app does not know, both calling themselves USDC. */
@@ -102,6 +104,9 @@ export async function standIn(context: BrowserContext): Promise<Ledger> {
       transaction: { memo_type: 'none' },
     },
   ];
+  await context.route('**/practice.json', (route) =>
+    route.fulfill({ json: { address: PRACTICE } }),
+  );
   const json = (route: Route, status: number, body: unknown) =>
     route.fulfill({ status, headers, json: body });
   await context.route('https://horizon-testnet.stellar.org/**', async (route) => {

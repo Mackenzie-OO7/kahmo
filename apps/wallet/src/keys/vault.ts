@@ -73,12 +73,17 @@ async function pinKey(pin: string, kdf: VaultRecord['kdf']): Promise<CryptoKey> 
   return key;
 }
 
-async function boxKey(master: Uint8Array, purpose: 'main' | 'everyday'): Promise<CryptoKey> {
+type Box = 'main' | 'everyday' | 'notes';
+
+async function boxKey(master: Uint8Array, purpose: Box): Promise<CryptoKey> {
   const base = await crypto.subtle.importKey('raw', master as Bytes, 'HKDF', false, ['deriveKey']);
   const params = { name: 'HKDF', hash: 'SHA-256', salt: utf8('kahmo'), info: label(purpose) };
   const shape = { name: 'AES-GCM', length: 256 };
   return crypto.subtle.deriveKey(params, base, shape, false, ['encrypt', 'decrypt']);
 }
+
+/** Locks the names file. It comes from the recovery phrase, so any device with the phrase can open it. */
+export const notesKey = (secret: Uint8Array): Promise<CryptoKey> => boxKey(secret, 'notes');
 
 export async function createVault(
   pin: string,

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { HistoryEntry } from '../stellar/horizon.ts';
-import { assetId, imitates, knownFor, type Asset } from '../stellar/network.ts';
+import { findPerson } from '../state/book.ts';
+import { assetId, imitates, knownFor, NETWORK, type Asset } from '../stellar/network.ts';
 import { artOf, explain, useApp, useTheme, useView } from './app.ts';
 import { amountText, Heading, Say, useHold, when, When, Who } from './parts.tsx';
 import { Mark } from './Mark.tsx';
@@ -172,18 +173,52 @@ function Unverified({ asset }: { asset: Asset }) {
 }
 
 function History() {
-  const { history, account } = useView();
-  const { words } = useTheme();
+  const { wallet } = useApp();
+  const { history, account, book } = useView();
+  const theme = useTheme();
+  const { words } = theme;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [said, setSaid] = useState<string | null>(null);
   if (!account) return null;
+  // Offered once for each person, on their newest line. The faucet and the user are not people.
+  const offered = new Set<string | null>([
+    null,
+    NETWORK.faucetAddress,
+    book!.mainAddress,
+    book!.pocketAddress,
+  ]);
+  const newest = new Set<string>();
+  for (const { id, other } of history)
+    if (!offered.has(other) && !findPerson(book!, other!)) {
+      offered.add(other);
+      newest.add(id);
+    }
+  const keep = (address: string) => {
+    wallet.savePerson(address).then(
+      () => {
+        setSaid(`${wallet.nameOf(address)} is written down.`);
+        // The button is gone now, so the focus needs somewhere to go.
+        heading.current?.focus();
+      },
+      (error: unknown) => setSaid(explain(error, theme)),
+    );
+  };
   return (
     <section className="history" aria-labelledby="history">
-      <h2 id="history">{words.history}</h2>
+      <h2 id="history" ref={heading} tabIndex={-1}>
+        {words.history}
+      </h2>
+      <Say>{said}</Say>
       {history.length === 0 ? (
         <p>{words.historyEmpty}</p>
       ) : (
         <ol className="log">
           {history.map((entry) => (
-            <HistoryLine key={entry.id} entry={entry} />
+            <HistoryLine
+              key={entry.id}
+              entry={entry}
+              onKeep={newest.has(entry.id) ? keep : undefined}
+            />
           ))}
         </ol>
       )}
@@ -191,7 +226,12 @@ function History() {
   );
 }
 
-function HistoryLine({ entry }: { entry: HistoryEntry }) {
+function HistoryLine(props: {
+  entry: HistoryEntry;
+  onKeep: ((address: string) => void) | undefined;
+}) {
+  const { entry, onKeep } = props;
+  const { wallet } = useApp();
   const theme = useTheme();
   const out = entry.kind === 'sent' || entry.kind === 'filled';
   return (
@@ -201,6 +241,12 @@ function HistoryLine({ entry }: { entry: HistoryEntry }) {
         {theme.actions[entry.kind]} {entry.other && <Who address={entry.other} />}
         {/* A memo is written by someone else and could say anything, so it stays underneath. */}
         {theme.id === 'real' && entry.memo && <small className="memo"> Memo: {entry.memo}</small>}
+        {onKeep && (
+          <button type="button" className="keep" onClick={() => onKeep(entry.other!)}>
+            {theme.words.keepPerson}
+            <span className="sr"> {wallet.nameOf(entry.other!)}</span>
+          </button>
+        )}
       </span>
       {entry.other && <Mark address={entry.other} />}
       {entry.asset && entry.amount !== null && (

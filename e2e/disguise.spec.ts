@@ -67,11 +67,15 @@ for (const scene of SCENES) {
       expect.soft(wide, `${scene} ${where} scrolls sideways`).toBeLessThanOrEqual(0);
     };
     await check('home');
+    await page.locator('.keep').first().click();
+    await check('someone was saved from the history');
     await nav(page, 2);
+    await page.locator('.practice button').waitFor();
+    await check('people, with someone to practise on');
     await page.locator('input.hidden-text').fill(FRIENDS[0]);
     await page.locator('form.add .main').click();
     await expect(page.locator('input.hidden-text')).toHaveValue('');
-    await page.locator('.people summary').click();
+    await page.locator('.people summary').first().click();
     await check('people');
     await nav(page, 3);
     await check('settings');

@@ -3,11 +3,13 @@ import { encode } from 'uqr';
 import { sameName, tidyName, themes, type ThemeId } from '@kahmo/disguise';
 import { pinProblem } from '../keys/pin.ts';
 import { passkeyPossible } from '../keys/passkey.ts';
-import { dropPerson, type Person } from '../state/book.ts';
+import { dropPerson, findPerson, type Person } from '../state/book.ts';
+import { BadNotes, LARGEST_FILE } from '../state/notes.ts';
 import type { How } from '../state/wallet.ts';
 import { clearPocketStorage } from '../pocket/pocket.ts';
 import { parseAddress } from '../stellar/address.ts';
 import { XLM } from '../stellar/network.ts';
+import { practiceAddress } from '../stellar/practice.ts';
 import { explain, useApp, usePocket, useTheme, useView } from './app.ts';
 import {
   amountText,
@@ -30,6 +32,32 @@ const PIN_WORDS = {
   sequence: 'Characters in a row are too easy to guess.',
   common: 'That is one of the first ones people try.',
 } as const;
+
+/** Someone to try a private payment on, for as long as they are not saved yet. */
+function Practice({ onAdded }: { onAdded: (address: string) => void }) {
+  const { wallet } = useApp();
+  const { book } = useView();
+  const { words } = useTheme();
+  const [address, setAddress] = useState<string | null>(null);
+  useEffect(() => void practiceAddress().then(setAddress), []);
+  const own = address === book!.mainAddress || address === book!.pocketAddress;
+  if (!address || own || findPerson(book!, address)) return null;
+  const add = () =>
+    wallet
+      .savePerson(address, 'Practice Pal')
+      .catch(() => wallet.savePerson(address))
+      .then(() => onAdded(address));
+  return (
+    <section className="practice">
+      <p>{words.practiceHelp}</p>
+      <div className="buttons">
+        <button type="button" onClick={() => void add()}>
+          {words.practice}
+        </button>
+      </div>
+    </section>
+  );
+}
 
 export function People({ onAdded }: { onAdded?: (() => void) | undefined }) {
   const { wallet } = useApp();
@@ -81,6 +109,13 @@ export function People({ onAdded }: { onAdded?: (() => void) | undefined }) {
           ))}
         </ul>
       )}
+      <Practice
+        onAdded={(practice) => {
+          setSaid(wallet.nameOf(practice));
+          // The button is gone now, so the focus needs somewhere to go.
+          document.querySelector('h1')?.focus();
+        }}
+      />
       <form className="slip add" onSubmit={(event) => void add(event)} noValidate>
         <h2>{words.addPerson}</h2>
         <Field label={words.personAddress} error={errors.address}>
@@ -416,6 +451,7 @@ export function Settings() {
           </select>
         )}
       </Field>
+      <NamesFile />
       <h2>{words.backOffice}</h2>
       {theme.id === 'real' ? (
         <Security />
@@ -427,6 +463,70 @@ export function Settings() {
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * Saves and loads the names file. It is not in the back office because picking a file can put
+ * the page out of sight, and that covers the real details again. Nothing real shows here.
+ */
+function NamesFile() {
+  const { wallet } = useApp();
+  const theme = useTheme();
+  const { words, problems } = theme;
+  const picker = useRef<HTMLInputElement>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const tell = (work: Promise<void>, done: string) => {
+    setSaid(null);
+    setError(null);
+    work.then(
+      () => setSaid(done),
+      (problem: unknown) =>
+        setError(problem instanceof BadNotes ? problems.copyBad : explain(problem, theme)),
+    );
+  };
+  const save = async () => {
+    const url = URL.createObjectURL(
+      new Blob([await wallet.copyNames()], { type: 'application/json' }),
+    );
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `notebook-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  };
+  const load = async (file: File) => {
+    if (file.size > LARGEST_FILE) throw new BadNotes();
+    await wallet.loadNames(await file.text());
+  };
+  return (
+    <section className="copy">
+      <h2>{words.copyTitle}</h2>
+      <p>{words.copyHelp}</p>
+      <div className="buttons">
+        <button type="button" onClick={() => tell(save(), words.copySaved)}>
+          {words.copySave}
+        </button>
+        <button type="button" onClick={() => picker.current?.click()}>
+          {words.copyLoad}
+        </button>
+        <input
+          ref={picker}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            // Lets the same file be picked again.
+            event.target.value = '';
+            if (file) tell(load(file), words.copyLoaded);
+          }}
+        />
+      </div>
+      <Say>{said}</Say>
+      <Say urgent>{error}</Say>
+    </section>
   );
 }
 
