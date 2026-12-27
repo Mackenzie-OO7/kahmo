@@ -26,6 +26,8 @@ function fakeHorizon(change: Partial<Horizon> = {}): Horizon & { sent: string[] 
   return {
     sent,
     account: (address) => Promise.resolve(state(address)),
+    crates: () => Promise.resolve([]),
+    crate: () => Promise.resolve(null),
     history: () => Promise.resolve([]),
     now: () => Promise.resolve({ time: 1_800_000_000_000 }),
     fee: () => Promise.resolve(1000n),
@@ -60,6 +62,7 @@ describe('opening and locking', () => {
       phase: 'locked',
       book: null,
       history: [],
+      crates: [],
       strangers: {},
       realUntil: 0,
     });
@@ -190,6 +193,8 @@ describe('names', () => {
   it('names strangers without saving them, and keeps the name when saved', async () => {
     const people = Array.from({ length: 40 }, () => Keypair.random().publicKey());
     const horizon = fakeHorizon({
+      crates: () => Promise.resolve([]),
+      crate: () => Promise.resolve(null),
       history: () => Promise.resolve(people.map((p, i) => entry(p, `${i}`))),
     });
     const wallet = await makeWallet({ phrase: newPhrase(), horizon });

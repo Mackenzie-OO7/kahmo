@@ -18,14 +18,22 @@ import { assetId, knownFor, realName, XLM, type Asset } from '../stellar/network
 import type { Settled } from '../stellar/outbox.ts';
 import { real } from '../words/real.ts';
 
-export type Place = 'home' | 'people' | 'pocket' | 'settings' | 'send' | 'receive' | 'goods';
+export type Place =
+  'home' | 'people' | 'pocket' | 'settings' | 'send' | 'receive' | 'goods' | 'crate';
+
+/** What a page should be about. A crate is named by its id, so nothing real is kept here. */
+export interface About {
+  crate?: string;
+  asset?: Asset;
+}
 
 export interface AppTools {
   wallet: Wallet;
   pocket: Pocket;
   /** Asks who is looking, then shows real details. */
   askToPeek: () => void;
-  go: (place: Place) => void;
+  go: (place: Place, about?: About) => void;
+  about: About;
 }
 
 export const AppContext = createContext<AppTools | null>(null);

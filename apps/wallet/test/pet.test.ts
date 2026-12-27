@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { themes } from '@kahmo/disguise';
 import { putPerson, type Book } from '../src/state/book.ts';
 import { withNotes } from '../src/state/notes.ts';
-import { FEE_MONEY, petNeed } from '../src/state/pet.ts';
+import { ENOUGH_NEW_NAMES, FEE_MONEY, petNeed } from '../src/state/pet.ts';
 import { XLM, type Asset } from '../src/stellar/network.ts';
 import type { AccountState } from '../src/stellar/payment.ts';
 import { real } from '../src/words/real.ts';
@@ -64,7 +64,7 @@ describe('what the pet gets up for', () => {
 
 describe('names without a spare copy', () => {
   const ada = putPerson(empty, person(ADA, 'Ada'));
-  const copied = { ...ada, namesUncopied: false };
+  const copied = { ...ada, newNames: 0 };
 
   it('are noticed when a name is new or changed, not when an address was checked', () => {
     expect(petNeed(copied, plenty)).toBeNull();
@@ -74,13 +74,22 @@ describe('names without a spare copy', () => {
     expect(petNeed(renamed, plenty)).toEqual({ kind: 'names' });
   });
 
+  it('wait until there are a few once a copy exists, so the pet does not nag', () => {
+    let book: Book = { ...copied, hasCopy: true };
+    for (let i = 1; i < ENOUGH_NEW_NAMES; i++) {
+      book = putPerson(book, person(ADA, `Ada ${i}`));
+      expect(petNeed(book, plenty)).toBeNull();
+    }
+    expect(petNeed(putPerson(book, person(ADA, 'Ada')), plenty)).toEqual({ kind: 'names' });
+  });
+
   it('do not count when the wallet picked the goods by itself', () => {
     const picked = { ...empty, tokens: [{ id: `USDC:${OBI}`, slot: 2, name: null }] };
     expect(petNeed(picked, plenty)).toBeNull();
   });
 
   it('are noticed in a book from before the pet, and gone once everyone is removed', () => {
-    const { namesUncopied: _, ...old } = ada;
+    const { newNames: _, ...old } = ada;
     expect(petNeed(old, plenty)).toEqual({ kind: 'names' });
     expect(petNeed({ ...ada, people: [] }, plenty)).toBeNull();
   });
@@ -88,8 +97,8 @@ describe('names without a spare copy', () => {
   it('are settled by loading a file, unless this device knows someone the file does not', () => {
     const file = { people: [person(ADA, 'Ada')], tokens: [] };
     expect(petNeed(withNotes(ada, file), plenty)).toBeNull();
-    const more = putPerson(ada, person(OBI, 'Obi'));
-    expect(petNeed(withNotes(more, file), plenty)).toEqual({ kind: 'names' });
+    const more = withNotes(putPerson(ada, person(OBI, 'Obi')), file);
+    expect(more.newNames).toBe(1);
   });
 });
 

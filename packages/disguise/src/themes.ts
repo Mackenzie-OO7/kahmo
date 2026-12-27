@@ -17,6 +17,9 @@ export type ActionKey =
   | 'takenOut'
   | 'paidPrivately'
   | 'receivedPrivately'
+  | 'crateSent'
+  | 'crateOpened'
+  | 'crateTakenBack'
   | 'other';
 
 /** Every reason something can go wrong, so no screen has to fall back on wallet words. */
@@ -65,6 +68,11 @@ export type ProblemKey =
   | 'goodsNameTaken'
   | 'goodsRefused'
   | 'copyBad'
+  | 'crateRoom'
+  | 'crateNotTaken'
+  | 'crateGone'
+  | 'crateFull'
+  | 'crateRefused'
   | 'unknown';
 
 export interface Words {
@@ -143,6 +151,8 @@ export interface Words {
   copyHelp: string;
   copySave: string;
   copySaved: string;
+  /** Said when the wallet will keep the file up to date by itself. */
+  copyKept: string;
   copyLoad: string;
   copyLoaded: string;
   pet: {
@@ -156,6 +166,32 @@ export interface Words {
     names: string;
     /** `{goods}` becomes the token's name. */
     held: string;
+  };
+  /** A payment the receiver opens by scratching. */
+  crate: {
+    seal: string;
+    sealHelp: string;
+    needsRoom: string;
+    sent: string;
+    /** Followed by the sender's name. */
+    from: string;
+    forYou: string;
+    look: string;
+    strangers: string;
+    strangersHelp: string;
+    scratch: string;
+    open: string;
+    inside: string;
+    keep: string;
+    kept: string;
+    makeRoom: string;
+    unopened: string;
+    /** Followed by the receiver's name. */
+    to: string;
+    takeBack: string;
+    takenBack: string;
+    /** Followed by a date. */
+    backFrom: string;
   };
   /** Steps of a private payment, in order. */
   steps: { getReady: string; catchUp: string; prove: string; sign: string; submit: string };
@@ -196,6 +232,9 @@ export const timber: Theme = {
   kinds: ['oak', 'pine', 'cedar', 'birch'],
   actions: {
     sent: 'Delivered to',
+    crateSent: 'Sealed crate for',
+    crateOpened: 'Opened a crate from',
+    crateTakenBack: 'Took back a sealed crate',
     received: 'Came in from',
     opened: 'Yard opened by',
     filled: 'Loaded onto the van',
@@ -283,6 +322,7 @@ export const timber: Theme = {
       'It holds the names on your board and your racks. Only this yard can read it. When you use a copy, its names replace the ones here.',
     copySave: 'Make a spare copy',
     copySaved: 'The spare copy is in your downloads.',
+    copyKept: 'The spare copy is made. New names go into it by themselves.',
     copyLoad: 'Use a spare copy',
     copyLoaded: 'The names are back on the board.',
     pet: {
@@ -296,6 +336,31 @@ export const timber: Theme = {
       fees: 'The dog is sitting by an empty bowl. There are hardly any nails left for haulage.',
       names: 'The dog has your notebook. Some names in it have no spare copy.',
       held: 'The dog is growling at the {goods}. The supplier is holding them back.',
+    },
+    crate: {
+      seal: 'Seal it in a crate',
+      sealHelp:
+        'They scratch the lid to see what is inside. A crate keeps 1 nail of yours back until it is opened. After 7 days you can take it back.',
+      needsRoom:
+        'This customer has no rack for these yet. They have to make room before they can keep them.',
+      sent: 'Left at their gate',
+      from: 'Crate from',
+      forYou: 'Left at your gate',
+      look: 'Open the crate',
+      strangers: 'Crates from people you have not written down',
+      strangersHelp:
+        'Anyone can leave a crate at a gate. Never give anything to open one, and never give anyone your gate code.',
+      scratch: 'Scratch the lid to see what is inside.',
+      open: 'Lift the lid instead',
+      inside: 'Inside',
+      keep: 'Put it in the racks',
+      kept: 'It is in the racks',
+      makeRoom: 'You have no rack for these yet. Make room first, then come back to the crate.',
+      unopened: 'Crates nobody has opened yet',
+      to: 'For',
+      takeBack: 'Take it back',
+      takenBack: 'It is back in the racks',
+      backFrom: 'You can take it back from',
     },
     steps: {
       getReady: 'Warming up the van',
@@ -349,6 +414,11 @@ export const timber: Theme = {
     goodsNameTells: 'That name gives away what it is. Pick another one.',
     goodsNameTaken: 'Something in the yard already has that name.',
     goodsRefused: 'It was turned back. Nothing changed in the racks.',
+    crateRoom: 'A crate keeps 1 nail back until it is opened, and there are not enough nails.',
+    crateNotTaken: 'This customer does not take crates. Send it without one.',
+    crateGone: 'That crate is not at the gate any more.',
+    crateFull: 'There is no room in the racks for that many.',
+    crateRefused: 'The crate stayed shut. Nothing changed in the racks.',
     copyBad: 'That is not a spare copy from this yard, or it is damaged. Nothing changed.',
     unknown: 'Something broke in the yard. Nothing was sent.',
   },
@@ -375,6 +445,9 @@ export const sea: Theme = {
   kinds: ['striped', 'pale', 'spotted', 'giant'],
   actions: {
     sent: 'Carried out to',
+    crateSent: 'Closed clam for',
+    crateOpened: 'Opened a clam from',
+    crateTakenBack: 'Took back a closed clam',
     received: 'Washed in from',
     opened: 'Station first reached by',
     filled: 'Gathered into the net',
@@ -461,6 +534,7 @@ export const sea: Theme = {
       'It holds the names in your log and on the sea bed. Only this station can read it. When you use a copy, its names replace the ones here.',
     copySave: 'Make a spare copy',
     copySaved: 'The spare copy is in your downloads.',
+    copyKept: 'The spare copy is made. New names go into it by themselves.',
     copyLoad: 'Use a spare copy',
     copyLoaded: 'The names are back in the log.',
     pet: {
@@ -474,6 +548,31 @@ export const sea: Theme = {
       fees: 'The turtle is nosing at bare sand. There are hardly any shells left for the current.',
       names: 'The turtle has your log. Some names in it have no spare copy.',
       held: 'The turtle will not leave the {goods} alone. Whoever grew them is holding them back.',
+    },
+    crate: {
+      seal: 'Close it in a clam',
+      sealHelp:
+        'They scratch the clam to see what is inside. A clam keeps 1 shell of yours back until it is opened. After 7 days you can take it back.',
+      needsRoom:
+        'This creature has no bed for these yet. It has to make one before it can keep them.',
+      sent: 'Settled beside them',
+      from: 'Clam from',
+      forYou: 'Settled beside your station',
+      look: 'Open the clam',
+      strangers: 'Clams from creatures you have not logged',
+      strangersHelp:
+        'Anyone can leave a clam at a station. Never give anything to open one, and never give anyone your hatch code.',
+      scratch: 'Scratch the clam to see what is inside.',
+      open: 'Pry it open instead',
+      inside: 'Inside',
+      keep: 'Lay it on the sea bed',
+      kept: 'It is on the sea bed',
+      makeRoom: 'You have no bed for these yet. Make one first, then come back to the clam.',
+      unopened: 'Clams nobody has opened yet',
+      to: 'For',
+      takeBack: 'Take it back',
+      takenBack: 'It is back on the sea bed',
+      backFrom: 'You can take it back from',
     },
     steps: {
       getReady: 'Checking the net',
@@ -527,6 +626,11 @@ export const sea: Theme = {
     goodsNameTells: 'That name gives away what it is. Pick another one.',
     goodsNameTaken: 'Something on the sea bed already has that name.',
     goodsRefused: 'The current turned it back. Nothing changed on the sea bed.',
+    crateRoom: 'A clam keeps 1 shell back until it is opened, and there are not enough shells.',
+    crateNotTaken: 'This creature does not take clams. Send it without one.',
+    crateGone: 'That clam is not there any more.',
+    crateFull: 'There is no room on the sea bed for that many.',
+    crateRefused: 'The clam stayed shut. Nothing changed on the sea bed.',
     copyBad: 'That is not a spare copy from this station, or it is damaged. Nothing changed.',
     unknown: 'An instrument failed. Nothing was sent.',
   },

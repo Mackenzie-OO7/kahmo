@@ -1,4 +1,5 @@
 import { fromDecimal, type Stroops } from '../lib/money.ts';
+import { readCrate, type Crate } from './crates.ts';
 import { NETWORK, type Asset } from './network.ts';
 import type { AccountState, Holding } from './payment.ts';
 
@@ -34,7 +35,24 @@ const readAsset = (from: Json): Asset =>
     ? { code: 'XLM', issuer: null }
     : { code: text(from, 'asset_code'), issuer: text(from, 'asset_issuer') };
 
-export type EntryKind = 'sent' | 'received' | 'opened' | 'filled' | 'takenOut' | 'other';
+/** Some records write a token as one piece of text. */
+export function assetFromText(value: string): Asset {
+  const [code, issuer] = value.split(':') as [string, string?];
+  if (value === 'native') return { code: 'XLM', issuer: null };
+  if (!issuer) throw new Unreachable('bad answer: asset');
+  return { code, issuer };
+}
+
+export type EntryKind =
+  | 'sent'
+  | 'received'
+  | 'opened'
+  | 'filled'
+  | 'takenOut'
+  | 'crateSent'
+  | 'crateOpened'
+  | 'crateTakenBack'
+  | 'other';
 
 export interface HistoryEntry {
   id: string;
@@ -102,8 +120,31 @@ export function readEntry(record: Json, me: string, pool: string): HistoryEntry 
         fromDecimal(text(main, 'amount')),
       );
     }
-    default:
+    case 'create_claimable_balance': {
+      // The receiver sees nothing here yet, or the history would spoil what is inside.
+      if (record['source_account'] !== me) return null;
+      const claimants = Array.isArray(record['claimants']) ? record['claimants'] : [];
+      const to = claimants
+        .filter(isJson)
+        .map(({ destination }) => destination)
+        .find((address) => address !== me);
+      return {
+        ...base,
+        kind: 'crateSent',
+        other: typeof to === 'string' ? to : null,
+        asset: assetFromText(text(record, 'asset')),
+        amount: fromDecimal(text(record, 'amount')),
+      };
+    }
+    case 'claim_claimable_balance':
+      // What was inside is kept somewhere else. See `inside`.
+      return record['claimant'] === me
+        ? { ...base, kind: 'crateOpened', other: null, asset: null, amount: null }
+        : null;
+    case 'account_merge':
       return { ...base, kind: 'other', other: null, asset: null, amount: null };
+    default:
+      return null;
   }
 }
 
@@ -131,6 +172,10 @@ export interface Horizon {
   token(asset: { code: string; issuer: string }): Promise<TokenFacts | null>;
   account(address: string): Promise<AccountState | null>;
   history(address: string, pool: string, before?: string): Promise<HistoryEntry[]>;
+  /** Crates this account may open now or later, newest first. */
+  crates(address: string): Promise<Crate[]>;
+  /** Null when it is gone. */
+  crate(id: string, address: string): Promise<Crate | null>;
   /** The network's clock and current fee. */
   now(): Promise<{ time: number }>;
   fee(): Promise<Stroops>;
@@ -171,6 +216,34 @@ export function createHorizon(fetcher: Fetch = (url, init) => fetch(url, init)):
     if (!body) throw new Unreachable('missing');
     return body;
   };
+
+  /** Opened crates that were already looked up. They never change. */
+  const known = new Map<string, HistoryEntry>();
+
+  /** An opened crate's own record does not say what was inside or who sent it. */
+  async function inside(entry: HistoryEntry, me: string): Promise<HistoryEntry> {
+    const found = known.get(entry.id);
+    if (found) return found;
+    try {
+      const effects = records(await must(`/operations/${entry.id}/effects?limit=20`));
+      const claimed = effects.find((effect) => effect['type'] === 'claimable_balance_claimed')!;
+      const sender = effects.find(
+        (effect) => effect['type'] === 'claimable_balance_sponsorship_removed',
+      )?.['former_sponsor'];
+      const full: HistoryEntry = {
+        ...entry,
+        kind: sender === me ? 'crateTakenBack' : 'crateOpened',
+        other: typeof sender === 'string' && sender !== me ? sender : null,
+        asset: assetFromText(text(claimed, 'asset')),
+        amount: fromDecimal(text(claimed, 'amount')),
+      };
+      known.set(entry.id, full);
+      return full;
+    } catch {
+      // The line stays, without details, and they are asked for again next time.
+      return { ...entry, kind: 'other' };
+    }
+  }
 
   return {
     async account(address) {
@@ -239,10 +312,26 @@ export function createHorizon(fetcher: Fetch = (url, init) => fetch(url, init)):
     async history(address, pool, before) {
       const cursor = before ? `&cursor=${encodeURIComponent(before)}` : '';
       const page = await get(
-        `/accounts/${address}/payments?order=desc&limit=30&join=transactions${cursor}`,
+        // Not "payments", because Stellar leaves crates out of that list.
+        `/accounts/${address}/operations?order=desc&limit=50&join=transactions${cursor}`,
       );
       if (!page) return [];
-      return records(page).flatMap((record) => readEntry(record, address, pool) ?? []);
+      const entries = records(page).flatMap((record) => readEntry(record, address, pool) ?? []);
+      return Promise.all(
+        entries.map((entry) =>
+          entry.kind === 'crateOpened' ? inside(entry, address) : Promise.resolve(entry),
+        ),
+      );
+    },
+
+    async crates(address) {
+      const page = await get(`/claimable_balances?claimant=${address}&order=desc&limit=200`);
+      return page ? records(page).flatMap((record) => readCrate(record, address) ?? []) : [];
+    },
+
+    async crate(id, address) {
+      const record = await get(`/claimable_balances/${id}`);
+      return record && readCrate(record, address);
     },
 
     async now() {

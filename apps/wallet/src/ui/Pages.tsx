@@ -505,15 +505,15 @@ function NamesFile() {
   const picker = useRef<HTMLInputElement>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const tell = (work: Promise<void>, done: string) => {
+  const tell = (work: Promise<string | null>) => {
     setSaid(null);
     setError(null);
-    work.then(
-      () => setSaid(done),
-      (problem: unknown) =>
-        setError(problem instanceof BadNotes ? problems.copyBad : explain(problem, theme)),
+    work.then(setSaid, (problem: unknown) =>
+      setError(problem instanceof BadNotes ? problems.copyBad : explain(problem, theme)),
     );
   };
+  const sayCopy = (how: Awaited<ReturnType<typeof saveNames>>) =>
+    how && (how === 'kept' ? words.copyKept : words.copySaved);
   const load = async (file: File) => {
     if (file.size > LARGEST_FILE) throw new BadNotes();
     await wallet.loadNames(await file.text());
@@ -523,7 +523,7 @@ function NamesFile() {
       <h2>{words.copyTitle}</h2>
       <p>{words.copyHelp}</p>
       <div className="buttons">
-        <button type="button" onClick={() => tell(saveNames(wallet), words.copySaved)}>
+        <button type="button" onClick={() => tell(saveNames(wallet).then(sayCopy))}>
           {words.copySave}
         </button>
         <button type="button" onClick={() => picker.current?.click()}>
@@ -538,7 +538,7 @@ function NamesFile() {
             const file = event.target.files?.[0];
             // Lets the same file be picked again.
             event.target.value = '';
-            if (file) tell(load(file), words.copyLoaded);
+            if (file) tell(load(file).then(() => words.copyLoaded));
           }}
         />
       </div>

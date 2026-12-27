@@ -97,10 +97,10 @@ export function paymentProblem(plan: PaymentPlan): PaymentProblem | null {
   return null;
 }
 
-const toSdk = (asset: Asset): SdkAsset =>
+export const toSdk = (asset: Asset): SdkAsset =>
   asset.issuer === null ? SdkAsset.native() : new SdkAsset(asset.code, asset.issuer);
 
-function builder(from: AccountState, fee: Stroops, now: number): TransactionBuilder {
+export function builder(from: AccountState, fee: Stroops, now: number): TransactionBuilder {
   return new TransactionBuilder(new Account(from.address, from.sequence), {
     fee: fee.toString(),
     networkPassphrase: NETWORK.passphrase,

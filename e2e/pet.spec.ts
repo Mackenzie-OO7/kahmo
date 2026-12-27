@@ -59,13 +59,14 @@ test('the pet makes the spare copy, and goes back to sleep', async ({ page, cont
   expect(download.suggestedFilename()).toMatch(/^notebook-/);
   await expect(pet).toContainText('The spare copy is in your downloads.');
   await expect(pet).toBeFocused();
-  // It is remembered after a lock, and a second name wakes the dog again.
+  // Asking after every single name would be nagging, so a second one can wait.
   await page.reload();
   await page.locator('input[type=password]').fill(PIN);
   await page.getByRole('button', { name: 'Open the gate' }).click();
   await expect(pet).toContainText('The dog is asleep.');
   await page.locator('.keep').first().click();
-  await expect(pet).toContainText('The dog has your notebook.');
+  await expect(page.locator('.keep')).toHaveCount(1);
+  await expect(pet).toContainText('The dog is asleep.');
 });
 
 test('a payment without an answer is told once, with or without the pet', async ({

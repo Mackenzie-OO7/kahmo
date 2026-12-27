@@ -54,8 +54,10 @@ export interface Book {
   people: Person[];
   /** Missing in books from before tokens could be added. */
   tokens?: TokenDress[];
-  /** Names were given or changed since the last names file. Missing in older books. */
-  namesUncopied?: boolean;
+  /** Names given or changed since the last spare copy. Missing in older books. */
+  newNames?: number;
+  /** The names were put in a file at least once. */
+  hasCopy?: boolean;
   /** Missing means yes. */
   pet?: boolean;
   outbox: Outgoing | null;
@@ -68,6 +70,9 @@ export interface Book {
 export const findPerson = (book: Book, address: string): Person | undefined =>
   book.people.find((person) => person.address === address);
 
+/** Names the user would lose with this device. */
+export const newNames = (book: Book): number => book.newNames ?? book.people.length;
+
 export const nameTaken = (book: Book, name: string, except?: string): boolean =>
   book.people.some((person) => person.address !== except && sameName(person.name, name));
 
@@ -77,7 +82,7 @@ export function putPerson(book: Book, person: Person): Book {
   const next = { ...book, people: [...others, person] };
   return findPerson(book, person.address)?.name === person.name
     ? next
-    : { ...next, namesUncopied: true };
+    : { ...next, newNames: newNames(book) + 1 };
 }
 
 const DISGUISES = [themes.timber, themes.sea];

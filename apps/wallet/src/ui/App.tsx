@@ -3,7 +3,16 @@ import { themes } from '@kahmo/disguise';
 import type { Pocket } from '../pocket/pocket.ts';
 import { claimTab } from '../state/tab.ts';
 import type { Wallet } from '../state/wallet.ts';
-import { AppContext, useApp, useTheme, useView, type AppTools, type Place } from './app.ts';
+import {
+  AppContext,
+  useApp,
+  useTheme,
+  useView,
+  type About,
+  type AppTools,
+  type Place,
+} from './app.ts';
+import { CratePage } from './Crates.tsx';
 import { GoodsPage } from './Goods.tsx';
 import { Home } from './Home.tsx';
 import { CodeForm, Heading, Say } from './parts.tsx';
@@ -13,6 +22,7 @@ import { Setup } from './Setup.tsx';
 
 export function App({ wallet, pocket }: { wallet: Wallet; pocket: Pocket }) {
   const [place, setPlace] = useState<Place>('home');
+  const [about, setAbout] = useState<About>({});
   const [peeking, setPeeking] = useState(false);
   const [tab, setTab] = useState<'asking' | 'ours' | 'taken'>('asking');
 
@@ -48,13 +58,15 @@ export function App({ wallet, pocket }: { wallet: Wallet; pocket: Pocket }) {
       wallet,
       pocket,
       askToPeek: () => setPeeking(true),
-      go: (next) => {
+      about,
+      go: (next, what = {}) => {
+        setAbout(what);
         history.pushState(next, '');
         setPlace(next);
         scrollTo(0, 0);
       },
     }),
-    [wallet, pocket],
+    [wallet, pocket, about],
   );
 
   return (
@@ -194,6 +206,8 @@ function PlacePage({ place, setPlace }: { place: Place; setPlace: (place: Place)
       return <PocketPage onPeople={() => go('people')} />;
     case 'settings':
       return <Settings />;
+    case 'crate':
+      return <CratePage />;
     case 'goods':
       return <GoodsPage />;
     case 'receive':

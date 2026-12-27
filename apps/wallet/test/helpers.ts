@@ -1,5 +1,6 @@
 import type { VaultRecord } from '../src/keys/vault.ts';
 import { Wallet, type Tools } from '../src/state/wallet.ts';
+import type { CopyFile } from '../src/state/copyFile.ts';
 import type { Disk, Tries } from '../src/state/disk.ts';
 import { createHorizon, type Horizon } from '../src/stellar/horizon.ts';
 
@@ -26,6 +27,7 @@ export function memoryDisk(): MemoryDisk {
     },
     readTries: () => Promise.resolve({ ...disk.tries }),
     writeTries: (tries) => Promise.resolve(void (disk.tries = { ...tries })),
+    copy: { read: () => Promise.resolve(null), write: () => Promise.resolve() },
     erase: () =>
       Promise.resolve(void ((disk.vault = null), (disk.tries = { failures: 0, until: 0 }))),
   };
@@ -33,10 +35,15 @@ export function memoryDisk(): MemoryDisk {
 }
 
 export async function makeWallet(
-  options: { disk?: Disk; horizon?: Horizon; phrase?: string } = {},
+  options: { disk?: Disk; copy?: CopyFile; horizon?: Horizon; phrase?: string } = {},
 ): Promise<Wallet> {
   const tools: Tools = {
     disk: options.disk ?? memoryDisk(),
+    copy: options.copy ?? {
+      works: false,
+      choose: () => Promise.resolve(false),
+      write: () => Promise.resolve(false),
+    },
     horizon: options.horizon ?? createHorizon(),
     poolId: POOL,
     readTheme: () => 'timber',

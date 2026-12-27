@@ -105,3 +105,40 @@ test('names come back on a new device from the file', async ({ page, context, br
   await expect(other.locator('.people summary')).toContainText('Ada from church');
   await fresh.close();
 });
+
+test('after one spare copy, new names go into the file by themselves', async ({
+  page,
+  context,
+}) => {
+  await standIn(context);
+  // The browser's private storage hands out the same kind of file, without a window to click.
+  await context.addInitScript(() =>
+    Object.defineProperty(window, 'showSaveFilePicker', {
+      value: async () =>
+        (await navigator.storage.getDirectory()).getFileHandle('notebook.json', { create: true }),
+    }),
+  );
+  const file = () =>
+    page.evaluate(async () => {
+      const folder = await navigator.storage.getDirectory();
+      return (await (await folder.getFileHandle('notebook.json')).getFile()).text();
+    });
+  await enter(page);
+  const pet = page.locator('.pet');
+  await page.locator('.keep').first().click();
+  await pet.getByRole('button', { name: 'Make a spare copy' }).click();
+  await expect(pet).toContainText('New names go into it by themselves.');
+  const first = await file();
+  expect(first).toContain('"v":1');
+  await page.locator('.keep').first().click();
+  await expect.poll(file).not.toBe(first);
+  await expect(pet).not.toContainText('notebook');
+  // Still so after coming back another day.
+  await page.reload();
+  await page.locator('input[type=password]').fill(PIN);
+  await page.getByRole('button', { name: 'Open the gate' }).click();
+  const second = await file();
+  await page.locator('.keep').first().click();
+  await expect.poll(file).not.toBe(second);
+  await expect(pet).toContainText('The dog is asleep.');
+});

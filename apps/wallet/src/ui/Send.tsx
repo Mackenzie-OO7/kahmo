@@ -2,6 +2,7 @@ import { useEffect, useState, type SubmitEvent } from 'react';
 import type { ProblemKey } from '@kahmo/disguise';
 import { ONE, parseAmount, type AmountProblem, type Stroops } from '../lib/money.ts';
 import { findPerson } from '../state/book.ts';
+import { CRATE_RESERVE, type CrateProblem } from '../stellar/crates.ts';
 import { assetId, XLM, type Asset } from '../stellar/network.ts';
 import { spendable, type PaymentProblem } from '../stellar/payment.ts';
 import { explain, settledProblem, useApp, usePocket, useTheme, useView } from './app.ts';
@@ -27,6 +28,8 @@ interface Draft {
   amount: Stroops;
   memo: string;
   fee: Stroops;
+  /** Set when it goes in a crate, for the receiver to scratch open. */
+  crate: { needsRoom: boolean } | null;
 }
 
 type Stage =
@@ -39,6 +42,7 @@ const FIELD_OF: Partial<Record<PaymentProblem | ProblemKey, 'to' | 'memo'>> = {
   self: 'to',
   receiverMissing: 'to',
   receiverCannotHold: 'to',
+  crateNotTaken: 'to',
   receiverFrozen: 'to',
   notRegistered: 'to',
   memoNeeded: 'memo',
@@ -68,13 +72,16 @@ export function Send({
   const [picked, setPicked] = useState(assetId(holdings[0]?.asset ?? XLM));
   const [text, setText] = useState('');
   const [memo, setMemo] = useState('');
+  const [sealed, setSealed] = useState(false);
   const [errors, setErrors] = useState<{ to?: string; amount?: string; memo?: string }>({});
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
   const asset =
     way === 'send' ? (holdings.find((h) => assetId(h.asset) === picked)?.asset ?? XLM) : XLM;
-  const main = view.account ? spendable(view.account, asset, USUAL_FEE) : 0n;
+  const free = view.account ? spendable(view.account, asset, USUAL_FEE) : 0n;
+  const kept = way === 'send' && sealed && asset.issuer === null ? CRATE_RESERVE : 0n;
+  const main = free > kept ? free - kept : 0n;
   const most =
     way === 'send'
       ? main
@@ -107,7 +114,13 @@ export function Send({
     setBusy(true);
     try {
       let fee = pocketView.fee;
-      if (way === 'send') {
+      let crate: Draft['crate'] = null;
+      if (way === 'send' && sealed) {
+        const { plan, problem, needsRoom } = await wallet.planCrate(to, asset, amount.value);
+        if (problem) return showProblem(problem);
+        fee = plan.fee;
+        crate = { needsRoom };
+      } else if (way === 'send') {
         const { plan, problem } = await wallet.plan(to, asset, amount.value, memo.trim());
         if (problem) return showProblem(problem);
         fee = plan.fee;
@@ -116,7 +129,8 @@ export function Send({
         setErrors({ to: words.onlyPublic });
         return;
       }
-      setStage({ at: 'read', draft: { to, asset, amount: amount.value, memo: memo.trim(), fee } });
+      const note = crate ? '' : memo.trim();
+      setStage({ at: 'read', draft: { to, asset, amount: amount.value, memo: note, fee, crate } });
     } catch (error) {
       setNote(explain(error, theme));
     } finally {
@@ -124,7 +138,7 @@ export function Send({
     }
   };
 
-  const showProblem = (problem: PaymentProblem) =>
+  const showProblem = (problem: PaymentProblem | CrateProblem) =>
     setErrors({ [FIELD_OF[problem] ?? 'amount']: problems[problem] });
 
   if (stage.at === 'write')
@@ -200,6 +214,22 @@ export function Send({
           )}
         </Field>
         {way === 'send' && (
+          <>
+            <label className="tick">
+              <input
+                type="checkbox"
+                checked={sealed}
+                aria-describedby="seal-help"
+                onChange={(event) => setSealed(event.target.checked)}
+              />
+              {words.crate.seal}
+            </label>
+            <p id="seal-help" className="help">
+              {words.crate.sealHelp}
+            </p>
+          </>
+        )}
+        {way === 'send' && !sealed && (
           <Field label={words.sendNote} help={`Optional. ${words.seen}.`} error={errors.memo}>
             {({ id, describedBy, invalid }) => (
               <input
@@ -250,7 +280,15 @@ export function Send({
   const problem = stage.at === 'end' ? stage.problem : null;
   return (
     <section className={`slip ${way} ${stage.at} ${problem ?? 'fine'}`}>
-      <Heading>{stage.at === 'going' ? words.working : problem ? words[way] : words.done}</Heading>
+      <Heading>
+        {stage.at === 'going'
+          ? words.working
+          : problem
+            ? words[way]
+            : draft.crate
+              ? words.crate.sent
+              : words.done}
+      </Heading>
       <Journey state={stage.at === 'going' ? 'going' : problem ? 'stopped' : 'arrived'} />
       <Summary way={way} draft={draft} />
       <Say>
@@ -297,6 +335,12 @@ function Summary({ way, draft }: { way: Way; draft: Draft }) {
           {amountText(theme, XLM, way === 'send' ? draft.fee : draft.fee + ONE / 2n)}
         </dd>
       </div>
+      {draft.crate && (
+        <div>
+          <dt>{words.crate.seal}</dt>
+          <dd>{amountText(theme, XLM, CRATE_RESERVE)}</dd>
+        </div>
+      )}
       {draft.memo && (
         <div>
           <dt>{words.sendNote}</dt>
@@ -336,6 +380,7 @@ function Review(props: {
       <p className={way === 'payPrivately' ? 'seen covered' : 'seen'}>
         {way === 'payPrivately' ? words.unseen : words.seen}
       </p>
+      {draft.crate?.needsRoom && <p>{words.crate.needsRoom}</p>}
       <Say urgent>{note}</Say>
       {checked ? (
         <CodeForm
@@ -345,14 +390,19 @@ function Review(props: {
             if ('pin' in how) await wallet.confirm(how);
             const run =
               way === 'send'
-                ? wallet
-                    .pay(how, {
-                      toAddress: draft.to,
-                      asset: draft.asset,
-                      amount: draft.amount,
-                      memo: draft.memo,
-                    })
-                    .then(settledProblem)
+                ? (draft.crate
+                    ? wallet.sendCrate(how, {
+                        toAddress: draft.to,
+                        asset: draft.asset,
+                        amount: draft.amount,
+                      })
+                    : wallet.pay(how, {
+                        toAddress: draft.to,
+                        asset: draft.asset,
+                        amount: draft.amount,
+                        memo: draft.memo,
+                      })
+                  ).then(settledProblem)
                 : (way === 'fill'
                     ? pocket.fill(how, draft.amount)
                     : way === 'takeOut'

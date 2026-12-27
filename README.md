@@ -17,7 +17,8 @@ It also has a private pocket. Payments from the pocket hide who was paid and how
 - "Look underneath" shows the real amounts, tokens and addresses for a time you choose.
 - The first payment to anyone needs you to check their real address, so a disguise can never hide a swapped one.
 - Saves someone from your history in one tap. Your first payment to them still needs their real address checked.
-- Backs up your names to a locked file that only a wallet with the same recovery phrase can open.
+- Backs up your names to a locked file that only a wallet with the same recovery phrase can open. In Chrome and Edge the file keeps itself up to date.
+- Sends money as a scratch card: a sealed crate, or a closed clam. The receiver scratches it to see what is inside, then claims it with their PIN. There is a plain button for anyone who can't scratch.
 - A private pocket with its own key: fill it, pay from it privately, receive into it, or take money back out.
 
 ## Run it
@@ -49,6 +50,12 @@ Proofs are made on your own device. On an 8 core laptop a private payment takes 
 
 The site and the history service are one program, so it needs a host that runs Node or a container, not a static one. `Dockerfile` builds it. It listens on port 8080 and keeps its events in `/data`, which can be emptied at any time because the events are collected again. HTTPS is required for fingerprints and for the proofs.
 
+### Scratch cards
+
+A scratch card is a Stellar [claimable balance](https://developers.stellar.org/docs/build/guides/transactions/claimable-balances). The receiver can claim it at any time, and the sender can take it back after 7 days. Until then it holds 1 XLM of the sender's, which comes back when it is opened. It can carry a token the receiver has not added yet, but they have to add it before they can claim it.
+
+Anyone can send one to anyone, so cards from people you have not saved stay folded away behind a warning.
+
 ## Contracts on testnet
 
 These were deployed by the [Stellar Private Payments](https://github.com/NethermindEth/stellar-private-payments) project.
@@ -65,6 +72,7 @@ These were deployed by the [Stellar Private Payments](https://github.com/Netherm
 |                        | On your screen | On the public ledger                                        |
 | ---------------------- | -------------- | ----------------------------------------------------------- |
 | Normal payment         | Disguised      | Everything can be seen                                      |
+| Scratch card           | Disguised      | Everything can be seen, before it is opened too             |
 | Filling the pocket     | Disguised      | Your account and the amount can be seen                     |
 | Paying from the pocket | Disguised      | That the pocket paid can be seen. Who and how much can't    |
 | Taking money out       | Disguised      | Your account and the amount can be seen. Which pocket can't |
@@ -93,7 +101,7 @@ Some choices worth knowing:
 ```sh
 npm run typecheck && npm run lint && npm test   # logic
 npm run test:e2e                                # both looks in a real browser: leaks, accessibility, payments
-npm run test:testnet                            # normal payments on testnet
+npm run test:testnet                            # payments, tokens and scratch cards on testnet
 npm run test:e2e:testnet                        # the private pocket on testnet, takes a few minutes
 ```
 
@@ -101,6 +109,7 @@ The browser tests need Chromium once: `npx playwright install chromium`.
 
 ## Known limits
 
+- The spare copy of your names can't update itself in Firefox and Safari, because they don't let a page write to a saved file. There the pet asks again after five new names.
 - Tokens that exist only as a contract, with no issuer account, can't be added.
 - XLM only in the private pocket. The pool takes 1 to 100 XLM at a time and keeps 0.1 XLM of each movement.
 - The library stops any proof after 30 seconds, so slow phones may not manage private payments.

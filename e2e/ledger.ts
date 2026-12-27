@@ -44,6 +44,8 @@ export interface Ledger {
   /** Joins `added` when the next transaction is accepted. */
   adding: { code: string; issuer: string } | null;
   xlm: string;
+  /** Crates on the ledger that this wallet may open, as Horizon writes them. */
+  crates: { id: string }[];
   /** The issuer of the first unknown token has frozen it. */
   frozen: boolean;
 }
@@ -58,6 +60,7 @@ export async function standIn(context: BrowserContext): Promise<Ledger> {
     adding: null,
     xlm: '9846.2107400',
     frozen: false,
+    crates: [],
   };
   const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
   const payment = (
@@ -115,6 +118,10 @@ export async function standIn(context: BrowserContext): Promise<Ledger> {
       transaction: { memo_type: 'none' },
     },
   ];
+  // No test can click through the browser's own file window.
+  await context.addInitScript(() =>
+    Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true }),
+  );
   await context.route('**/practice.json', (route) =>
     route.fulfill({ json: { address: PRACTICE } }),
   );
@@ -123,8 +130,13 @@ export async function standIn(context: BrowserContext): Promise<Ledger> {
   await context.route('https://horizon-testnet.stellar.org/**', async (route) => {
     const url = new URL(route.request().url());
     const [, kind, id, more] = url.pathname.split('/');
-    if (kind === 'accounts' && more === 'payments')
+    if (kind === 'accounts' && more === 'operations')
       return json(route, 200, { _embedded: { records: ledger.open ? history : [] } });
+    if (kind === 'claimable_balances') {
+      if (!id) return json(route, 200, { _embedded: { records: ledger.crates } });
+      const crate = ledger.crates.find((one) => one.id === id);
+      return json(route, crate ? 200 : 404, crate ?? {});
+    }
     if (kind === 'accounts') {
       if (id === ME ? !ledger.open : !(FRIENDS as readonly string[]).includes(id!))
         return json(route, 404, {});
@@ -187,6 +199,29 @@ export async function standIn(context: BrowserContext): Promise<Ledger> {
   });
   return ledger;
 }
+
+/** A crate as Horizon writes it. */
+export const crate = (
+  n: number,
+  from: string,
+  to: string,
+  asset: string,
+  amount: string,
+  backFrom = Date.now() + 5 * 86_400_000,
+) => ({
+  id: `00000000${String(n).padStart(64, '0')}`,
+  asset,
+  amount,
+  sponsor: from,
+  last_modified_time: new Date(Date.now() - 3_600_000).toISOString(),
+  claimants: [
+    { destination: to, predicate: { unconditional: true } },
+    {
+      destination: from,
+      predicate: { not: { abs_before_epoch: String(Math.floor(backFrom / 1000)) } },
+    },
+  ],
+});
 
 export const PIN = 'maple 7 river';
 

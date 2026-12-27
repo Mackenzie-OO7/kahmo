@@ -4,6 +4,7 @@ import { findPerson } from '../state/book.ts';
 import { assetId, imitates, knownFor, NETWORK, type Asset } from '../stellar/network.ts';
 import { artOf, explain, useApp, useTheme, useView } from './app.ts';
 import { amountText, Heading, Say, useHold, when, When, Who } from './parts.tsx';
+import { CratesIn, CratesOut } from './Crates.tsx';
 import { Mark } from './Mark.tsx';
 import { Pet } from './Pet.tsx';
 import { DepthLines, Find } from './sea/art.tsx';
@@ -91,9 +92,11 @@ export function Home() {
       {notices}
       {view.account === undefined && !view.offline && <p>One moment</p>}
       {pet && <Pet />}
+      <CratesIn />
       {start}
       {stock}
       {view.account && signs}
+      <CratesOut />
       <History />
       <div className="buttons quiet">
         <button type="button" onClick={() => void wallet.refresh()}>
@@ -237,7 +240,7 @@ function HistoryLine(props: {
   const { entry, onKeep } = props;
   const { wallet } = useApp();
   const theme = useTheme();
-  const out = entry.kind === 'sent' || entry.kind === 'filled';
+  const out = ['sent', 'filled', 'crateSent'].includes(entry.kind);
   return (
     <li className={out ? 'out' : 'in'}>
       <When time={entry.time} />

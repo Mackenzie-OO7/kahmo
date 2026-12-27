@@ -533,6 +533,74 @@ dialog h2 {
     margin-top: 0.5rem;
   }
 }
+.crates ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.crates li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  padding-block: 0.6rem;
+}
+.crates {
+  margin-bottom: 1.75rem;
+}
+.crates li > span {
+  flex: 1;
+  min-width: 6.5rem;
+}
+.crates small {
+  display: block;
+}
+.crates summary {
+  min-height: 2.75rem;
+  padding-block: 0.6rem;
+  cursor: pointer;
+}
+.parcel {
+  flex: none;
+  width: 4rem;
+  height: auto;
+}
+.scratch {
+  position: relative;
+  width: 100%;
+  max-width: 22rem;
+  aspect-ratio: 4 / 3;
+  margin-block: 1rem;
+  overflow: hidden;
+}
+.scratch canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  /* Only here a finger scratches. Everywhere else on the page it still scrolls. */
+  touch-action: none;
+}
+.scratch .inside {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+.scratch .inside svg {
+  width: 52%;
+  max-height: 58%;
+}
+.scratch .inside p {
+  margin: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.scratch .inside b {
+  font-size: 1.9rem;
+}
 @media (prefers-reduced-motion: no-preference) {
   /* Two breaths and then still, so nothing keeps moving beside the text. */
   .animal .breath {

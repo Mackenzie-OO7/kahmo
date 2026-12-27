@@ -18,7 +18,7 @@ function Sample({ art }: { art: Art }) {
 
 /** Tokens the wallet holds, and room for more. */
 export function GoodsPage() {
-  const { go } = useApp();
+  const { go, about } = useApp();
   const { account, book } = useView();
   const { words, problems } = useTheme();
   const [said, setSaid] = useState<string | null>(null);
@@ -42,7 +42,10 @@ export function GoodsPage() {
       {account && !stuck && <NewGoods onSending={setSending} onDone={setSaid} />}
       {!account && <p>{words.notOpen}.</p>}
       <div className="buttons">
-        <button type="button" onClick={() => go('home')}>
+        <button
+          type="button"
+          onClick={() => (about.crate ? go('crate', { crate: about.crate }) : go('home'))}
+        >
           Back
         </button>
       </div>
@@ -234,15 +237,19 @@ function NamePicker(props: {
 type Found = { asset: Asset; facts: TokenFacts | null };
 
 function NewGoods({ onSending, onDone }: Told) {
-  const { wallet } = useApp();
+  const { wallet, about } = useApp();
   const { account, book } = useView();
+  // Someone sent these in a crate, so the user does not have to copy anything.
+  const wanted = about.asset && !holdingOf(account!, about.asset) ? about.asset : null;
   const theme = useTheme();
   const { words, problems } = theme;
-  const [code, setCode] = useState('');
-  const [maker, setMaker] = useState('');
+  const [code, setCode] = useState(wanted?.code ?? '');
+  const [maker, setMaker] = useState(wanted?.issuer ?? '');
   const [errors, setErrors] = useState<{ code?: string; maker?: string }>({});
   const [busy, setBusy] = useState(false);
-  const [found, setFound] = useState<Found | null>(null);
+  const [found, setFound] = useState<Found | null>(
+    wanted && knownFor(wanted) ? { asset: wanted, facts: null } : null,
+  );
   const missing = KNOWN.filter(({ asset }) => !holdingOf(account!, asset));
 
   const look = async (event: SubmitEvent) => {

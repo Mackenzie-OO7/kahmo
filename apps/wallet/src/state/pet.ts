@@ -1,7 +1,7 @@
 import { ONE } from '../lib/money.ts';
 import { spendable, type AccountState } from '../stellar/payment.ts';
 import { XLM, type Asset } from '../stellar/network.ts';
-import type { Book } from './book.ts';
+import { newNames, type Book } from './book.ts';
 
 /** What the pet gets up for. Never how much there is, or whether it goes up or down. */
 export type Need =
@@ -10,9 +10,12 @@ export type Need =
 /** Enough for a private payment or two. A normal payment costs far less. */
 export const FEE_MONEY = ONE;
 
+/** With a copy already made, a few new names can wait. Asking after each one is nagging. */
+export const ENOUGH_NEW_NAMES = 5;
+
 const uncopied = (book: Book): boolean =>
   (book.people.length > 0 || Boolean(book.tokens?.length)) &&
-  (book.namesUncopied ?? book.people.length > 0);
+  newNames(book) >= (book.hasCopy ? ENOUGH_NEW_NAMES : 1);
 
 /**
  * The one thing to show first. A held token comes last, because it can last for months and

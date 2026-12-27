@@ -13,6 +13,9 @@ export const real: Theme = {
   kinds: [],
   actions: {
     sent: 'Sent to',
+    crateSent: 'Scratch card for',
+    crateOpened: 'Opened a scratch card from',
+    crateTakenBack: 'Took back a scratch card',
     received: 'Received from',
     opened: 'Account opened by',
     filled: 'Moved into the private pocket',
@@ -100,6 +103,7 @@ export const real: Theme = {
       'It holds your contacts and your names for tokens, not your payments. Only a wallet with the same recovery phrase can open it. When you load a file, its names replace the ones here.',
     copySave: 'Save a names file',
     copySaved: 'The names file is in your downloads.',
+    copyKept: 'The names file is saved. New names go into it by themselves.',
     copyLoad: 'Load a names file',
     copyLoaded: 'Your names are loaded.',
     pet: {
@@ -113,6 +117,31 @@ export const real: Theme = {
       fees: 'There is almost no XLM left for fees.',
       names: 'Some of your names are not in a names file yet.',
       held: 'The issuer has frozen {goods}, or has not approved your account for it.',
+    },
+    crate: {
+      seal: 'Send it as a scratch card',
+      sealHelp:
+        'The receiver scratches it to see the amount, then claims it. It is a claimable balance, and it holds 1 XLM of yours until it is opened. After 7 days you can take it back.',
+      needsRoom:
+        'This person has not added this token yet. They have to add it before they can claim it.',
+      sent: 'Scratch card sent',
+      from: 'Scratch card from',
+      forYou: 'Scratch cards for you',
+      look: 'Open it',
+      strangers: 'Scratch cards from people you have not saved',
+      strangersHelp:
+        'Anyone can send one, and the token may be worthless. Never pay to claim one, and never give anyone your PIN or recovery phrase.',
+      scratch: 'Scratch it to see what is inside.',
+      open: 'Show it without scratching',
+      inside: 'Inside',
+      keep: 'Claim it',
+      kept: 'Claimed',
+      makeRoom: 'You have not added this token yet. Add it first, then come back.',
+      unopened: 'Scratch cards not opened yet',
+      to: 'For',
+      takeBack: 'Take it back',
+      takenBack: 'Taken back',
+      backFrom: 'You can take it back from',
     },
     steps: {
       getReady: 'Getting the pocket ready',
@@ -169,6 +198,12 @@ export const real: Theme = {
     goodsNameTells: 'That name gives away what the token is. Pick another one.',
     goodsNameTaken: 'Another token already has that name.',
     goodsRefused: 'Stellar refused the change. Your tokens are as they were.',
+    crateRoom: 'A scratch card holds 1 XLM until it is opened, and there is not enough XLM.',
+    crateNotTaken:
+      'This account needs a memo, so it can not take scratch cards. Send a normal payment.',
+    crateGone: 'That scratch card was already claimed or taken back.',
+    crateFull: 'Your limit for this token is too low for that much.',
+    crateRefused: 'Stellar refused it. Nothing changed.',
     copyBad: 'That is not a names file from this wallet, or it is damaged. Nothing changed.',
     unknown: 'Something went wrong. Nothing was sent.',
   },

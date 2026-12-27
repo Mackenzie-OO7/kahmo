@@ -13,7 +13,7 @@ export interface Outgoing {
   asset: string;
   amount: string;
   /** What the user was doing, so the app can say so after a restart. */
-  kind: 'payment' | 'shelf';
+  kind: 'payment' | 'shelf' | 'crate' | 'open';
 }
 
 export type Settled =

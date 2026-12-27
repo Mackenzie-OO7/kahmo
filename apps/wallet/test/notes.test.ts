@@ -132,6 +132,8 @@ describe('names in the wallet', () => {
   const horizon = {
     token: () => Promise.resolve(null),
     account: () => Promise.resolve(null),
+    crates: () => Promise.resolve([]),
+    crate: () => Promise.resolve(null),
     history: () => Promise.resolve([line('2', ada), line('1', obi)]),
   } as unknown as Horizon;
 
@@ -177,7 +179,8 @@ describe('names in the wallet', () => {
     ]);
     await first.savePerson(ada, 'Ada');
     await first.nameToken(XLM, { typed: 'bricks' });
-    const file = await first.copyNames();
+    let file = '';
+    await first.saveCopy((text) => Promise.resolve(Boolean((file = text))));
     await expect(stranger.loadNames(file)).rejects.toThrow(BadNotes);
     expect(stranger.view.book!.people).toEqual([]);
     await restored.refresh();

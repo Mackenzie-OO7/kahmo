@@ -520,3 +520,13 @@
   stroke: #c9a86a;
   stroke-width: 2.6;
 }
+/* Clams */
+[data-scene='sea'] .crates li + li {
+  border-top: 1px solid var(--line);
+}
+[data-scene='sea'] .scratch {
+  background: #d3dcd5;
+  color: var(--ink);
+  border: 3px solid #120d0c;
+  border-radius: 50% 50% 46% 46% / 72% 72% 28% 28%;
+}

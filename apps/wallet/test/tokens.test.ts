@@ -200,6 +200,8 @@ describe('tokens in the wallet', () => {
       token: () => Promise.resolve(FACTS),
       account: (address) =>
         Promise.resolve(account(address, [hold(XLM, 100n * ONE), ...extra], extra.length)),
+      crates: () => Promise.resolve([]),
+      crate: () => Promise.resolve(null),
       history: () => Promise.resolve([]),
       now: () => Promise.resolve({ time: 1_800_000_000_000 }),
       fee: () => Promise.resolve(1000n),

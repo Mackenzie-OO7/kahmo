@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import type { ThemeId } from '@kahmo/disguise';
 import { Pocket, POOL_ID } from './pocket/pocket.ts';
+import { browserCopyFile } from './state/copyFile.ts';
 import { openDisk } from './state/disk.ts';
 import { Wallet } from './state/wallet.ts';
 import { createHorizon } from './stellar/horizon.ts';
@@ -23,6 +24,7 @@ try {
   // The look is the only thing kept in the open, so the lock screen can wear it.
   const wallet = new Wallet({
     disk,
+    copy: browserCopyFile(disk.copy),
     horizon: createHorizon(),
     poolId: POOL_ID,
     readTheme: (): ThemeId => (localStorage.getItem(LOOK) === 'sea' ? 'sea' : 'timber'),

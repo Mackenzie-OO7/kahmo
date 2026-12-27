@@ -1,4 +1,5 @@
 import type { VaultRecord } from '../keys/vault.ts';
+import type { HandleStore } from './copyFile.ts';
 
 /** What is on the device outside the locked boxes: the lock itself, and nothing that names a wallet. */
 export interface Disk {
@@ -6,6 +7,8 @@ export interface Disk {
   writeVault(vault: VaultRecord): Promise<void>;
   readTries(): Promise<Tries>;
   writeTries(tries: Tries): Promise<void>;
+  /** A link to the user's spare copy. It holds the file's name, never what is in it. */
+  readonly copy: HandleStore;
   erase(): Promise<void>;
 }
 
@@ -48,6 +51,10 @@ export async function openDisk(): Promise<Disk> {
       },
     writeTries: async (tries) =>
       void (await run('readwrite', (store) => store.put(tries, 'tries'))),
+    copy: {
+      read: () => run<unknown>('readonly', (store) => store.get('copy')),
+      write: async (handle) => void (await run('readwrite', (store) => store.put(handle, 'copy'))),
+    },
     erase: async () => void (await run('readwrite', (store) => store.clear())),
   };
 }

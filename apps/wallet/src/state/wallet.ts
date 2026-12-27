@@ -24,11 +24,22 @@ import {
   type Horizon,
   type TokenFacts,
 } from '../stellar/horizon.ts';
-import { assetId, knownFor, type Asset } from '../stellar/network.ts';
+import {
+  buildCrate,
+  buildOpen,
+  canOpen,
+  crateProblem,
+  openProblem,
+  type Crate,
+  type CrateProblem,
+  type OpenProblem,
+} from '../stellar/crates.ts';
+import { assetId, knownFor, sameAsset, type Asset } from '../stellar/network.ts';
 import { deliver, follow, type Outgoing, type Settled } from '../stellar/outbox.ts';
 import {
   buildPayment,
   buildShelf,
+  holdingOf,
   paymentProblem,
   shelfProblem,
   type AccountState,
@@ -40,12 +51,14 @@ import {
   findPerson,
   freeSlot,
   nameTaken,
+  newNames,
   packBook,
   putDress,
   putPerson,
   unpackBook,
   type Book,
 } from './book.ts';
+import type { CopyFile } from './copyFile.ts';
 import type { Disk, Tries } from './disk.ts';
 import { packNotes, readNotes, withNotes } from './notes.ts';
 
@@ -62,7 +75,16 @@ export type NameProblem = 'goodsNameBad' | 'goodsNameTells' | 'goodsNameTaken';
 export type TokenName = 'usual' | { slot: number } | { typed: string };
 
 export class CannotPay extends Error {
-  constructor(readonly problem: PaymentProblem | ShelfProblem | NameProblem | 'busy') {
+  constructor(
+    readonly problem:
+      | PaymentProblem
+      | ShelfProblem
+      | NameProblem
+      | CrateProblem
+      | OpenProblem
+      | 'crateGone'
+      | 'busy',
+  ) {
     super(problem);
     this.name = 'CannotPay';
   }
@@ -78,6 +100,8 @@ export interface View {
   /** Undefined until the first answer. Null when the account is not on the ledger yet. */
   account: AccountState | null | undefined;
   history: readonly HistoryEntry[];
+  /** Crates waiting to be opened, and the user's own that nobody opened yet. */
+  crates: readonly Crate[];
   /** When the account was last read, or null if the last read failed. */
   readAt: number | null;
   offline: boolean;
@@ -89,6 +113,7 @@ export interface View {
 
 export interface Tools {
   disk: Disk;
+  copy: CopyFile;
   horizon: Horizon;
   poolId: string;
   readTheme(): ThemeId;
@@ -99,6 +124,7 @@ const EMPTY = {
   book: null,
   account: undefined,
   history: [],
+  crates: [],
   readAt: null,
   offline: false,
   strangers: {},
@@ -115,6 +141,7 @@ export class Wallet {
   #names: Awaited<ReturnType<typeof createNames>> | null = null;
   #listeners = new Set<() => void>();
   #writing: Promise<unknown> = Promise.resolve();
+  #copying: Promise<unknown> = Promise.resolve();
   /** Tokens whose real details the user has compared. Forgotten on every lock. */
   #compared = new Set<string>();
   /** Goes up on every lock, so late answers can't leak into a locked screen. */
@@ -290,7 +317,7 @@ export class Wallet {
 
   /** Changes the book and resolves once it is on disk. Changes run one after another. */
   async update(change: (book: Book) => Book): Promise<Book> {
-    const before = this.view.book?.people;
+    const { people, tokens } = this.view.book ?? {};
     const saved = await this.#inOrder(async () => {
       const [key, book] = [this.#everydayKey, this.view.book];
       if (!key || !book) throw new Error('locked');
@@ -301,7 +328,8 @@ export class Wallet {
       if (this.#everydayKey === key) this.#set({ book: next });
       return next;
     });
-    if (saved.people !== before) await this.#settleStrangers();
+    if (saved.people !== people || saved.tokens !== tokens) this.#freshenCopy();
+    if (saved.people !== people) await this.#settleStrangers();
     return saved;
   }
 
@@ -335,13 +363,17 @@ export class Wallet {
 
   /** Someone saved may now have a stranger's name, or a saved person may be a stranger again. */
   async #settleStrangers(): Promise<void> {
-    const { book, strangers, history } = this.view;
+    const { book, strangers, history, crates } = this.view;
     if (!book) return;
     const kept = Object.entries(strangers).filter(
       ([address, name]) => !findPerson(book, address) && !nameTaken(book, name),
     );
     await this.#nameStrangers(
-      [...Object.keys(strangers), ...history.map(({ other }) => other)],
+      [
+        ...Object.keys(strangers),
+        ...history.map(({ other }) => other),
+        ...crates.map(({ from }) => from),
+      ],
       Object.fromEntries(kept),
     );
   }
@@ -379,16 +411,26 @@ export class Wallet {
 
   // Names file
 
-  /** Every name in the book as a locked file. */
-  async copyNames(): Promise<string> {
+  /** Hands every name to `put` as a locked file, and remembers it if `put` says it worked. */
+  async saveCopy(put: (text: string) => Promise<boolean>): Promise<boolean> {
     const book = this.view.book!;
-    const text = await packNotes(book);
+    if (!(await put(await packNotes(book)))) return false;
     const same = (now: Book) => now.people === book.people && now.tokens === book.tokens;
     // The file matters more than remembering that it was made.
-    await this.update((now) => (same(now) ? { ...now, namesUncopied: false } : now)).catch(
-      () => undefined,
-    );
-    return text;
+    await this.update((now) => ({
+      ...now,
+      hasCopy: true,
+      ...(same(now) && { newNames: 0 }),
+    })).catch(() => undefined);
+    return true;
+  }
+
+  /** Writes new names into the user's own file, where the browser allows that. */
+  #freshenCopy(): void {
+    this.#copying = this.#copying.then(async () => {
+      if (this.view.book?.hasCopy) await this.saveCopy((text) => this.tools.copy.write(text));
+    });
+    this.#copying = this.#copying.catch(() => undefined);
   }
 
   async loadNames(text: string): Promise<void> {
@@ -438,7 +480,10 @@ export class Wallet {
   }
 
   async nameToken(asset: Asset, name: TokenName): Promise<void> {
-    await this.update((book) => ({ ...this.#renamed(book, asset, name), namesUncopied: true }));
+    await this.update((book) => ({
+      ...this.#renamed(book, asset, name),
+      newNames: newNames(book) + 1,
+    }));
   }
 
   /** What the public record says about a token. Null when its issuer does not exist. */
@@ -459,19 +504,24 @@ export class Wallet {
     if (!book) return;
     const round = this.#round;
     try {
-      const [account, history] = await Promise.all([
-        this.tools.horizon.account(book.mainAddress),
-        this.tools.horizon.history(book.mainAddress, this.tools.poolId),
+      const { horizon, poolId } = this.tools;
+      const [account, history, crates] = await Promise.all([
+        horizon.account(book.mainAddress),
+        horizon.history(book.mainAddress, poolId),
+        horizon.crates(book.mainAddress),
       ]);
       if (round !== this.#round) return;
-      await this.#nameStrangers(history.map((entry) => entry.other));
+      await this.#nameStrangers([
+        ...history.map((entry) => entry.other),
+        ...crates.flatMap(({ from, to }) => [from, to]),
+      ]);
       if (round !== this.#round) return;
       await this.#dressTokens([
         ...(account?.holdings ?? []).map(({ asset }) => asset),
         ...history.flatMap(({ asset }) => asset ?? []),
       ]);
       if (round !== this.#round) return;
-      this.#set({ account, history, readAt: Date.now(), offline: false });
+      this.#set({ account, history, crates, readAt: Date.now(), offline: false });
     } catch (error) {
       if (!(error instanceof Unreachable)) throw error;
       if (round === this.#round) this.#set({ offline: true });
@@ -521,6 +571,70 @@ export class Wallet {
       asset: assetId(agreed.asset),
       amount: toDecimal(agreed.amount),
       kind: 'payment',
+    });
+  }
+
+  // Crates
+
+  /** Like `plan`, for a crate. The receiver may still have to make room for this token. */
+  async planCrate(
+    toAddress: string,
+    asset: Asset,
+    amount: Stroops,
+  ): Promise<{ plan: PaymentPlan; problem: CrateProblem | null; needsRoom: boolean }> {
+    const { plan } = await this.plan(toAddress, asset, amount, '');
+    const needsRoom =
+      asset.issuer !== null &&
+      asset.issuer !== toAddress &&
+      !(plan.to && holdingOf(plan.to, asset));
+    return { plan, problem: crateProblem(plan), needsRoom };
+  }
+
+  async sendCrate(
+    how: How,
+    agreed: { toAddress: string; asset: Asset; amount: Stroops },
+  ): Promise<Settled> {
+    if (this.view.book?.outbox) throw new CannotPay('busy');
+    const { toAddress, asset, amount } = agreed;
+    if (!findPerson(this.view.book!, toAddress)?.checked) throw new Error('not checked');
+    const { plan, problem } = await this.planCrate(toAddress, asset, amount);
+    if (problem) throw new CannotPay(problem);
+    const { time } = await this.tools.horizon.now();
+    return this.#signAndSend(how, buildCrate(plan, time), {
+      toAddress,
+      asset: assetId(asset),
+      amount: toDecimal(amount),
+      kind: 'crate',
+    });
+  }
+
+  /** Gives the goods in a crate a name, once the user wants to see them. */
+  dressCrate(crate: Crate): Promise<void> {
+    return this.#dressTokens([crate.asset]);
+  }
+
+  /** Takes what is in a crate, or takes the user's own crate back. `shown` is what they saw. */
+  async openCrate(how: How, shown: Crate): Promise<Settled> {
+    if (this.view.book?.outbox) throw new CannotPay('busy');
+    const { horizon } = this.tools;
+    const me = this.view.book!.mainAddress;
+    const [from, crate, fee, { time }] = await Promise.all([
+      horizon.account(me),
+      horizon.crate(shown.id, me),
+      horizon.fee(),
+      horizon.now(),
+    ]);
+    if (!from) throw new CannotPay('noFeeMoney');
+    if (!crate || !canOpen(crate.rule, time)) throw new CannotPay('crateGone');
+    if (!sameAsset(crate.asset, shown.asset) || crate.amount !== shown.amount)
+      throw new Error('crate changed');
+    const problem = openProblem(from, crate, fee);
+    if (problem) throw new CannotPay(problem);
+    return this.#signAndSend(how, buildOpen(from, crate, fee, time), {
+      toAddress: '',
+      asset: assetId(crate.asset),
+      amount: toDecimal(crate.amount),
+      kind: 'open',
     });
   }
 

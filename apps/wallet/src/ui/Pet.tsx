@@ -19,8 +19,9 @@ export function Pet() {
 
   const copy = () => {
     saveNames(wallet).then(
-      () => {
-        setSaid(words.copySaved);
+      (how) => {
+        if (!how) return;
+        setSaid(how === 'kept' ? words.copyKept : words.copySaved);
         // The button is gone now, so the focus needs somewhere to go.
         corner.current?.focus();
       },

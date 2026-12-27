@@ -485,3 +485,30 @@
 .dog :is(.page, .label, .teeth) {
   fill: #fbf5e4;
 }
+/* Crates */
+[data-scene='timber'] .cord {
+  fill: none;
+  stroke: #7a5a30;
+  stroke-width: 4;
+}
+[data-scene='timber'] .press {
+  fill: none;
+  stroke: #fbf5e4;
+  stroke-width: 1.8;
+}
+[data-scene='timber'] .crates li + li {
+  border-top: 1px solid var(--board-edge);
+}
+[data-scene='timber'] .scratch {
+  background: var(--shade);
+  border: 9px solid var(--board);
+  outline: 2px solid var(--ink);
+}
+[data-scene='timber'] .scratch .inside p {
+  padding: 0.2rem 0.9rem;
+  background: var(--paper);
+  transform: rotate(-1deg);
+}
+[data-scene='timber'] .scratch .inside b {
+  font-family: 'Stardos Stencil', serif;
+}
