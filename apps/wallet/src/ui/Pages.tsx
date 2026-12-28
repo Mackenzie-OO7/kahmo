@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { encode } from 'uqr';
-import { sameName, tidyName, themes, type ThemeId } from '@kahmo/disguise';
+import { sameName, tidyName } from '@kahmo/disguise';
 import { pinProblem } from '../keys/pin.ts';
 import { passkeyPossible } from '../keys/passkey.ts';
 import { dropPerson, findPerson, type Person } from '../state/book.ts';
@@ -10,7 +10,7 @@ import { clearPocketStorage } from '../pocket/pocket.ts';
 import { parseAddress } from '../stellar/address.ts';
 import { XLM } from '../stellar/network.ts';
 import { practiceAddress } from '../stellar/practice.ts';
-import { explain, useApp, usePocket, useTheme, useView } from './app.ts';
+import { explain, useApp, usePocket, useTheme, useView, wordsOf } from './app.ts';
 import {
   amountText,
   CodeForm,
@@ -25,6 +25,7 @@ import {
 import { saveNames } from './saveNames.ts';
 import { Mark } from './Mark.tsx';
 import { Send, type Way } from './Send.tsx';
+import { MyThemes } from './Themes.tsx';
 
 const PIN_HELP = 'At least 6 characters. A longer phrase is much harder to guess.';
 const PIN_WORDS = {
@@ -400,24 +401,10 @@ export function Settings() {
   const theme = useTheme();
   const { words } = theme;
   const book = view.book!;
-  const scenes: ThemeId[] = ['timber', 'sea'];
   return (
     <>
       <Heading>{words.settings}</Heading>
-      <fieldset className="scenes">
-        <legend>Look</legend>
-        {scenes.map((id) => (
-          <label key={id} className={`scene ${id}`}>
-            <input
-              type="radio"
-              name="scene"
-              checked={view.theme === id}
-              onChange={() => void wallet.setTheme(id)}
-            />
-            <span>{themes[id].words.title}</span>
-          </label>
-        ))}
-      </fieldset>
+      <MyThemes />
       <Field label="Keep the underside showing for">
         {({ id }) => (
           <select
@@ -580,7 +567,7 @@ function Security() {
     },
     passkey: async (how) => {
       if (!('pin' in how)) return;
-      await wallet.addPasskey(how.pin, themes[view.theme].words.title);
+      await wallet.addPasskey(how.pin, wordsOf(view).words.title);
       setTask(null);
       setSaid('You can now unlock with your fingerprint or face.');
     },

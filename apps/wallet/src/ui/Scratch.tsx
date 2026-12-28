@@ -1,7 +1,8 @@
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react';
-import { useView } from './app.ts';
+import { useSkin, useView } from './app.ts';
 import { paintShell } from './sea/clam.tsx';
 import { seeded } from './seed.ts';
+import { paintPaper } from './skin/paper.ts';
 import { paintLid } from './timber/crate.tsx';
 
 const [ACROSS, DOWN] = [12, 9];
@@ -22,6 +23,7 @@ export function Scratch(props: {
 }) {
   const { id, covered, onReveal, children } = props;
   const { theme } = useView();
+  const skin = useSkin();
   const canvas = useRef<HTMLCanvasElement>(null);
   const cleared = useRef(new Set<number>());
   const last = useRef<{ x: number; y: number } | null>(null);
@@ -36,13 +38,14 @@ export function Scratch(props: {
       lid.width = width * devicePixelRatio;
       lid.height = height * devicePixelRatio;
       ctx.scale(devicePixelRatio, devicePixelRatio);
-      (theme === 'timber' ? paintLid : paintShell)(ctx, width, height, seeded(id));
+      if (skin) paintPaper(ctx, width, height, seeded(id), skin.colours);
+      else (theme === 'timber' ? paintLid : paintShell)(ctx, width, height, seeded(id));
       cleared.current.clear();
     };
     const watch = new ResizeObserver(paint);
     watch.observe(lid);
     return () => watch.disconnect();
-  }, [covered, id, theme]);
+  }, [covered, id, theme, skin]);
 
   const rub = (event: PointerEvent<HTMLCanvasElement>) => {
     if (event.buttons === 0) return;

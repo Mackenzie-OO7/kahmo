@@ -1,7 +1,7 @@
 import type { VaultRecord } from '../src/keys/vault.ts';
 import { Wallet, type Tools } from '../src/state/wallet.ts';
 import type { CopyFile } from '../src/state/copyFile.ts';
-import type { Disk, Tries } from '../src/state/disk.ts';
+import type { Disk, SavedFile, Tries } from '../src/state/disk.ts';
 import { createHorizon, type Horizon } from '../src/stellar/horizon.ts';
 
 export const POOL = 'CCVQ542UHTVJ7IMRH4A4X5IPPY5FTOHONQLFXBKRAOTSQBIIBW7RR3ZI';
@@ -10,6 +10,7 @@ export const PIN = '482915';
 export interface MemoryDisk extends Disk {
   vault: VaultRecord | null;
   tries: Tries;
+  skins: SavedFile[];
   broken: boolean;
 }
 
@@ -18,6 +19,7 @@ export function memoryDisk(): MemoryDisk {
   const disk: MemoryDisk = {
     vault: null,
     tries: { failures: 0, until: 0 },
+    skins: [],
     broken: false,
     readVault: () => Promise.resolve(structuredClone(disk.vault)),
     writeVault: (vault) => {
@@ -27,9 +29,13 @@ export function memoryDisk(): MemoryDisk {
     },
     readTries: () => Promise.resolve({ ...disk.tries }),
     writeTries: (tries) => Promise.resolve(void (disk.tries = { ...tries })),
+    readSkins: () => Promise.resolve(structuredClone(disk.skins)),
+    writeSkins: (skins) => Promise.resolve(void (disk.skins = structuredClone([...skins]))),
     copy: { read: () => Promise.resolve(null), write: () => Promise.resolve() },
     erase: () =>
-      Promise.resolve(void ((disk.vault = null), (disk.tries = { failures: 0, until: 0 }))),
+      Promise.resolve(
+        void ((disk.vault = null), (disk.skins = []), (disk.tries = { failures: 0, until: 0 })),
+      ),
   };
   return disk;
 }

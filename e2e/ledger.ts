@@ -225,8 +225,22 @@ export const crate = (
 
 export const PIN = 'maple 7 river';
 
-/** Restores the test wallet and lands on the first page. */
-export async function enter(page: Page, scene: 'timber' | 'sea' = 'timber'): Promise<void> {
+export const LIBRARY = ['Corner Bakery', 'Fabric Shop', 'Seed Shop'] as const;
+
+/** Saves a theme from the marketplace, puts it on, and goes back to the first page. */
+export async function wearFromMarketplace(page: Page, title: string): Promise<void> {
+  const places = page.getByRole('navigation').getByRole('button');
+  await places.nth(3).click();
+  await page.getByRole('button', { name: 'Marketplace' }).click();
+  await page.getByRole('button', { name: `Save to My themes ${title}` }).click();
+  await page.getByRole('button', { name: `Use it ${title}` }).click();
+  await page.locator('html[data-scene=skin]').waitFor();
+  await places.first().click();
+  await page.locator('.stock').waitFor();
+}
+
+/** Restores the test wallet and lands on the first page, in any look. */
+export async function enter(page: Page, scene = 'timber'): Promise<void> {
   await page.goto('/');
   if (scene === 'sea') await page.getByRole('radio', { name: 'Deep Sea' }).check();
   await page.getByRole('button', { name: 'I have a recovery phrase' }).click();
@@ -236,4 +250,5 @@ export async function enter(page: Page, scene: 'timber' | 'sea' = 'timber'): Pro
   await page.getByLabel('Type it again').fill(PIN);
   await page.getByRole('button', { name: 'Finish' }).click();
   await page.locator('.stock, .start').first().waitFor();
+  if (scene !== 'timber' && scene !== 'sea') await wearFromMarketplace(page, scene);
 }

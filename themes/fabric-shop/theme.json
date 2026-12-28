@@ -1,0 +1,148 @@
+{
+  "id": "fabric-shop",
+  "title": "Fabric Shop",
+  "by": "the house",
+  "about": "Rolls of ankara, lace and aso oke, sold by the yard, with a grey parrot on the counter.",
+  "fonts": "label",
+  "stock": "rolls",
+  "corners": "square",
+  "colours": {
+    "page": "#cfe6e2",
+    "ink": "#1d2424",
+    "card": "#ffffff",
+    "cardInk": "#1d2424",
+    "bar": "#8a1546",
+    "barInk": "#fff1dc",
+    "button": "#1c2f63",
+    "buttonInk": "#ffffff",
+    "line": "#4f6c69",
+    "warn": "#9c1c12",
+    "shelf": "#6b452a",
+    "shelfInk": "#fff1dc"
+  },
+  "labels": {
+    "home": "Shop",
+    "stock": "On the table",
+    "people": "Customers",
+    "send": "Cut a length",
+    "sendTo": "Cut for",
+    "receive": "Take in cloth",
+    "history": "Cutting book",
+    "settings": "Counter",
+    "backOffice": "Pattern drawer",
+    "fill": "Hang it inside",
+    "payPrivately": "Hand it out quietly",
+    "takeOut": "Bring it back out",
+    "receivePrivately": "Leave the curtain open",
+    "fee": "Thread",
+    "open": "Roll up the shutter",
+    "lock": "Close the shop",
+    "working": "On the cutting table",
+    "done": "Handed over"
+  },
+  "nouns": {
+    "place": "shop",
+    "person": "customer",
+    "number": "pattern number",
+    "code": "shutter code",
+    "pocket": "fitting room",
+    "cover": "curtain",
+    "room": "shelf",
+    "parcel": "bundle",
+    "maker": "weaver",
+    "pet": "parrot"
+  },
+  "actions": {
+    "sent": "Cut for",
+    "received": "Came in from",
+    "opened": "Shop opened by",
+    "filled": "Hung in the fitting room",
+    "takenOut": "Back from the fitting room",
+    "paidPrivately": "Quiet fitting for",
+    "receivedPrivately": "Left in the fitting room",
+    "crateSent": "Bundle for",
+    "crateOpened": "Opened a bundle from",
+    "crateTakenBack": "Took back a bundle",
+    "other": "Shop work"
+  },
+  "goods": {
+    "fuel": {
+      "one": "spool",
+      "many": "spools",
+      "picture": "spool.svg"
+    },
+    "main": {
+      "one": "yard of ankara",
+      "many": "yards of ankara",
+      "picture": "ankara.svg"
+    },
+    "second": {
+      "one": "yard of lace",
+      "many": "yards of lace",
+      "picture": "lace.svg"
+    },
+    "unknown": {
+      "one": "wrapped bundle",
+      "many": "wrapped bundles",
+      "picture": "wrapped-bundle.svg"
+    }
+  },
+  "more": [
+    {
+      "one": "yard of adire",
+      "many": "yards of adire",
+      "picture": "adire.svg"
+    },
+    {
+      "one": "yard of aso oke",
+      "many": "yards of aso oke",
+      "picture": "aso-oke.svg"
+    },
+    {
+      "one": "yard of linen",
+      "many": "yards of linen",
+      "picture": "linen.svg"
+    },
+    {
+      "one": "yard of denim",
+      "many": "yards of denim",
+      "picture": "denim.svg"
+    },
+    {
+      "one": "yard of velvet",
+      "many": "yards of velvet",
+      "picture": "velvet.svg"
+    },
+    {
+      "one": "yard of silk",
+      "many": "yards of silk",
+      "picture": "silk.svg"
+    },
+    {
+      "one": "yard of gingham",
+      "many": "yards of gingham",
+      "picture": "gingham.svg"
+    },
+    {
+      "one": "yard of chiffon",
+      "many": "yards of chiffon",
+      "picture": "chiffon.svg"
+    }
+  ],
+  "kinds": ["plain", "heavy", "fine", "printed"],
+  "pictures": {
+    "icon": "icon.svg",
+    "trim": "trim.svg",
+    "parcel": "bundle.svg",
+    "petAsleep": "parrot-asleep.svg",
+    "petAwake": "parrot-awake.svg",
+    "people": [
+      "button-1.svg",
+      "button-2.svg",
+      "button-3.svg",
+      "button-4.svg",
+      "button-5.svg",
+      "button-6.svg"
+    ]
+  }
+}

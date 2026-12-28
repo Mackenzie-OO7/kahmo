@@ -10,6 +10,7 @@ const GIVEAWAYS: readonly [string, RegExp][] = [
     /\b(?:wallet|crypto(?:currency)?|blockchain|ledger|coin|token|dollars?|euros?|naira|payment|pay|paid|balance|bank|transaction|trustline|stablecoin|seed phrase|recovery phrase)\b/i,
   ],
   ['currency sign', /[$€£₦₿]/],
+  ['app name', /kahmo/i],
 ];
 
 export interface Leak {

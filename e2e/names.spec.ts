@@ -155,7 +155,10 @@ test('after one spare copy, new names go into the file by themselves', async ({
   const file = () =>
     page.evaluate(async () => {
       const folder = await navigator.storage.getDirectory();
-      return (await (await folder.getFileHandle('notebook.json')).getFile()).text();
+      const read = async () =>
+        (await (await folder.getFileHandle('notebook.json')).getFile()).text();
+      // Reading fails if the wallet saves at that very moment, so read again.
+      return read().catch(read);
     });
   await enter(page);
   const pet = page.locator('.pet');

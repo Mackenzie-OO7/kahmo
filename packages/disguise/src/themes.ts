@@ -1,3 +1,4 @@
+/** The two looks that come with the app. */
 export type ThemeId = 'timber' | 'sea';
 
 /** What a token is dressed as, in words a person would say out loud. */
@@ -200,7 +201,8 @@ export interface Words {
 export type Problems = Record<ProblemKey, string>;
 
 export interface Theme {
-  id: ThemeId | 'real';
+  /** One of the two that come with the app, the id of a theme somebody made, or 'real'. */
+  id: string;
   goods: Record<GoodsKey, Goods>;
   /** Spare goods for tokens the user adds. Both looks have the same number of them. */
   more: readonly Goods[];

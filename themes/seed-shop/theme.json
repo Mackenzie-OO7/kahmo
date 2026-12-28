@@ -1,0 +1,141 @@
+{
+  "id": "seed-shop",
+  "title": "Seed Shop",
+  "by": "the house",
+  "about": "Seed packets in a green rack, with loud lettering like the old catalogues and a hen in the straw.",
+  "fonts": "poster",
+  "stock": "packets",
+  "corners": "square",
+  "colours": {
+    "page": "#e3ecd0",
+    "ink": "#1f2d17",
+    "card": "#fffbe9",
+    "cardInk": "#1f2d17",
+    "bar": "#f0be2f",
+    "barInk": "#1f2d17",
+    "button": "#1f5f33",
+    "buttonInk": "#ffffff",
+    "line": "#5b6f4c",
+    "warn": "#9a2810",
+    "shelf": "#3f5a2e",
+    "shelfInk": "#fffbe9"
+  },
+  "labels": {
+    "home": "Shop",
+    "stock": "In the rack",
+    "people": "Gardeners",
+    "send": "Fill an order",
+    "sendTo": "Post to",
+    "receive": "Restock",
+    "history": "Planting diary",
+    "settings": "Potting shed",
+    "backOffice": "Locked cupboard",
+    "fill": "Plant inside",
+    "payPrivately": "Send from inside",
+    "takeOut": "Bring outside",
+    "receivePrivately": "Prop the door open",
+    "fee": "Water",
+    "open": "Open the gate",
+    "lock": "Shut the gate",
+    "working": "In the post",
+    "done": "Planted"
+  },
+  "nouns": {
+    "place": "shop",
+    "person": "gardener",
+    "number": "plot number",
+    "code": "gate code",
+    "pocket": "greenhouse",
+    "cover": "fleece",
+    "room": "tray",
+    "parcel": "sack",
+    "maker": "grower",
+    "pet": "hen"
+  },
+  "actions": {
+    "sent": "Posted to",
+    "received": "Came in from",
+    "opened": "Shop opened by",
+    "filled": "Planted in the greenhouse",
+    "takenOut": "Out of the greenhouse",
+    "paidPrivately": "From the greenhouse to",
+    "receivedPrivately": "Left in the greenhouse",
+    "crateSent": "Sack for",
+    "crateOpened": "Opened a sack from",
+    "crateTakenBack": "Took back a sack",
+    "other": "Shop work"
+  },
+  "goods": {
+    "fuel": {
+      "one": "scoop of soil",
+      "many": "scoops of soil",
+      "picture": "soil.svg"
+    },
+    "main": {
+      "one": "packet of tomato",
+      "many": "packets of tomato",
+      "picture": "tomato.svg"
+    },
+    "second": {
+      "one": "packet of okra",
+      "many": "packets of okra",
+      "picture": "okra.svg"
+    },
+    "unknown": {
+      "one": "unmarked packet",
+      "many": "unmarked packets",
+      "picture": "unmarked.svg"
+    }
+  },
+  "more": [
+    {
+      "one": "packet of pumpkin",
+      "many": "packets of pumpkin",
+      "picture": "pumpkin.svg"
+    },
+    {
+      "one": "packet of carrot",
+      "many": "packets of carrot",
+      "picture": "carrot.svg"
+    },
+    {
+      "one": "packet of maize",
+      "many": "packets of maize",
+      "picture": "maize.svg"
+    },
+    {
+      "one": "packet of pepper",
+      "many": "packets of pepper",
+      "picture": "pepper.svg"
+    },
+    {
+      "one": "packet of bean",
+      "many": "packets of bean",
+      "picture": "bean.svg"
+    },
+    {
+      "one": "packet of onion",
+      "many": "packets of onion",
+      "picture": "onion.svg"
+    },
+    {
+      "one": "packet of spinach",
+      "many": "packets of spinach",
+      "picture": "spinach.svg"
+    },
+    {
+      "one": "packet of melon",
+      "many": "packets of melon",
+      "picture": "melon.svg"
+    }
+  ],
+  "kinds": ["early", "late", "dwarf", "climbing"],
+  "pictures": {
+    "icon": "icon.svg",
+    "trim": "trim.svg",
+    "parcel": "sack.svg",
+    "petAsleep": "hen-asleep.svg",
+    "petAwake": "hen-awake.svg",
+    "people": ["pot-1.svg", "pot-2.svg", "pot-3.svg", "pot-4.svg", "pot-5.svg", "pot-6.svg"]
+  }
+}

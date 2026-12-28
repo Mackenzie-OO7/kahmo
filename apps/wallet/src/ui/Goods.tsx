@@ -1,20 +1,13 @@
 import { useEffect, useId, useState, type SubmitEvent } from 'react';
-import { spareGoods, SPARES, themes, type Art, type ProblemKey } from '@kahmo/disguise';
+import { spareGoods, SPARES, type ProblemKey } from '@kahmo/disguise';
 import { slotTaken, wornBy } from '../state/book.ts';
 import type { TokenName } from '../state/wallet.ts';
 import type { TokenFacts } from '../stellar/horizon.ts';
 import { assetId, imitates, KNOWN, knownFor, parseToken, type Asset } from '../stellar/network.ts';
 import { holdingOf, type Holding } from '../stellar/payment.ts';
-import { artOf, explain, settledProblem, useApp, useTheme, useView } from './app.ts';
+import { artOf, explain, settledProblem, useApp, useTheme, useView, wordsOf } from './app.ts';
+import { Drawing } from './Drawing.tsx';
 import { amountText, CodeForm, Field, FullAddress, Heading, Say } from './parts.tsx';
-import { Find } from './sea/art.tsx';
-import { Rack } from './timber/art.tsx';
-
-/** A small drawing of the goods, in whichever look is on. */
-function Sample({ art }: { art: Art }) {
-  const { theme } = useView();
-  return theme === 'timber' ? <Rack goods={art} amount={400_000_000n} /> : <Find goods={art} />;
-}
 
 /** Tokens the wallet holds, and room for more. */
 export function GoodsPage() {
@@ -88,7 +81,7 @@ function Store({ holding, onSending, onDone }: { holding: Holding } & Told) {
     <li>
       <details>
         <summary>
-          <Sample art={artOf(book!, asset)} />
+          <Drawing goods={artOf(book!, asset)} />
           <span className="who">{amountText(theme, asset, balance)}</span>
         </summary>
         {theme.id === 'real' && asset.issuer && <FullAddress address={asset.issuer} />}
@@ -148,7 +141,9 @@ function NamePicker(props: {
   canLeave?: boolean;
 }) {
   const { asset, value, onChange, error, canLeave } = props;
-  const { theme: look, book } = useView();
+  const view = useView();
+  const { book } = view;
+  const look = wordsOf(view);
   const { words } = useTheme();
   const group = useId();
   const [text, setText] = useState('');
@@ -157,7 +152,7 @@ function NamePicker(props: {
   const usual = knownFor(asset)?.goods;
   const spares = Array.from({ length: SPARES }, (_, slot) => slot)
     .filter((slot) => !slotTaken(book!, id, slot))
-    .map((slot) => ({ slot, many: spareGoods(themes[look], slot).many }))
+    .map((slot) => ({ slot, many: spareGoods(look, slot).many }))
     .filter(({ many }) => many !== now);
   const typing = value !== null && value !== 'usual' && 'typed' in value;
   return (
@@ -175,7 +170,7 @@ function NamePicker(props: {
             <span>{words.pickForMe}</span>
           </label>
         )}
-        {usual && themes[look].goods[usual].many !== now && (
+        {usual && look.goods[usual].many !== now && (
           <label>
             <input
               type="radio"
@@ -183,8 +178,8 @@ function NamePicker(props: {
               checked={value === 'usual'}
               onChange={() => onChange('usual')}
             />
-            <Sample art={usual} />
-            <span>{themes[look].goods[usual].many}</span>
+            <Drawing goods={usual} />
+            <span>{look.goods[usual].many}</span>
           </label>
         )}
         {spares.map(({ slot, many }) => (
@@ -197,7 +192,7 @@ function NamePicker(props: {
               }
               onChange={() => onChange({ slot })}
             />
-            <Sample art={slot} />
+            <Drawing goods={slot} />
             <span>{many}</span>
           </label>
         ))}

@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { themes } from '@kahmo/disguise';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Pocket } from '../pocket/pocket.ts';
 import { claimTab } from '../state/tab.ts';
 import type { Wallet } from '../state/wallet.ts';
 import {
   AppContext,
   useApp,
+  useSkin,
   useTheme,
   useView,
+  wordsOf,
   type About,
   type AppTools,
   type Place,
@@ -19,6 +20,8 @@ import { CodeForm, Heading, Say } from './parts.tsx';
 import { People, PocketPage, Receive, Settings } from './Pages.tsx';
 import { Send } from './Send.tsx';
 import { Setup } from './Setup.tsx';
+import { putOn } from './skin/dress.ts';
+import { Marketplace } from './Themes.tsx';
 
 export function App({ wallet, pocket }: { wallet: Wallet; pocket: Pocket }) {
   const [place, setPlace] = useState<Place>('home');
@@ -86,7 +89,7 @@ export function App({ wallet, pocket }: { wallet: Wallet; pocket: Pocket }) {
 }
 
 function Taken({ onTake }: { onTake: () => void }) {
-  const theme = themes[useView().theme];
+  const theme = wordsOf(useView());
   useScene();
   return (
     <main className="gate">
@@ -103,15 +106,21 @@ function Taken({ onTake }: { onTake: () => void }) {
 
 /** Puts the look on the page itself, and a harmless name on the tab. */
 function useScene() {
-  const { theme, phase } = useView();
-  useEffect(() => {
-    document.documentElement.dataset['scene'] = theme;
-    document.title = phase === 'new' ? 'Kahmo' : themes[theme].words.title;
-    document.querySelector('link[rel=manifest]')?.setAttribute('href', `/${theme}.webmanifest`);
-    document.querySelector('link[rel=icon]')?.setAttribute('href', `/${theme}.svg`);
+  const { theme, skins, phase } = useView();
+  const skin = useSkin();
+  // Before the first paint, so the page is never seen in the wrong look.
+  useLayoutEffect(() => {
+    putOn(skin, theme);
+    document.title = phase === 'new' ? 'Kahmo' : wordsOf({ theme, skins }).words.title;
+    const icon = document.querySelector('link[rel=icon]');
+    icon?.setAttribute('href', skin ? skin.pictures.icon : `/${theme}.svg`);
+    const app = document.querySelector('link[rel=manifest]');
+    // A saved theme has no such file. Then the browser goes by the tab's name and icon.
+    if (skin) app?.removeAttribute('href');
+    else app?.setAttribute('href', `/${theme}.webmanifest`);
     const color = getComputedStyle(document.documentElement).getPropertyValue('--bar').trim();
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', color);
-  }, [theme, phase]);
+  }, [theme, skins, skin, phase]);
 }
 
 function Inside(props: {
@@ -206,6 +215,8 @@ function PlacePage({ place, setPlace }: { place: Place; setPlace: (place: Place)
       return <PocketPage onPeople={() => go('people')} />;
     case 'settings':
       return <Settings />;
+    case 'themes':
+      return <Marketplace />;
     case 'crate':
       return <CratePage />;
     case 'goods':

@@ -1,5 +1,13 @@
 import { StrKey } from '@stellar/stellar-sdk/base';
-import { sameName, spareGoods, SPARES, themes, type Goods, type ThemeId } from '@kahmo/disguise';
+import {
+  sameName,
+  spareGoods,
+  SPARES,
+  themes,
+  type Goods,
+  type Theme,
+  type ThemeId,
+} from '@kahmo/disguise';
 import { fromUtf8, utf8 } from '../lib/bytes.ts';
 import { assetId, KNOWN } from '../stellar/network.ts';
 import type { Outgoing } from '../stellar/outbox.ts';
@@ -46,7 +54,8 @@ export interface Book {
   nameSecret: string;
   /** Random key for the private payment library's own encrypted storage. */
   pocketStoreKey: string;
-  theme: ThemeId;
+  /** The id of the look. It can be a theme that is not on this device any more. */
+  theme: string;
   /** Seconds the real details stay visible. */
   peekFor: number;
   /** Minutes without a touch before the app locks. */
@@ -88,12 +97,13 @@ export function putPerson(book: Book, person: Person): Book {
 const DISGUISES = [themes.timber, themes.sea];
 
 /** What a token is called in one look, or null for a token that was never given a name. */
-export function wornBy(book: Book, id: string, look: ThemeId): Goods | null {
+export function wornBy(book: Book, id: string, look: ThemeId | Theme): Goods | null {
+  const theme = typeof look === 'string' ? themes[look] : look;
   const dress = book.tokens?.find((token) => token.id === id);
   if (dress?.name) return { one: dress.name, many: dress.name };
-  if (dress && dress.slot !== null) return spareGoods(themes[look], dress.slot);
+  if (dress && dress.slot !== null) return spareGoods(theme, dress.slot);
   const known = KNOWN.find(({ asset }) => assetId(asset) === id);
-  return known ? themes[look].goods[known.goods] : null;
+  return known ? theme.goods[known.goods] : null;
 }
 
 /** Every token that has a name, with every word it goes by in either look. */

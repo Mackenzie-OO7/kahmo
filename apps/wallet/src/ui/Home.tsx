@@ -3,7 +3,8 @@ import type { HistoryEntry } from '../stellar/horizon.ts';
 import { findPerson } from '../state/book.ts';
 import { parseAddress } from '../stellar/address.ts';
 import { assetId, imitates, knownFor, NETWORK, type Asset } from '../stellar/network.ts';
-import { artOf, explain, useApp, useTheme, useView } from './app.ts';
+import { artOf, explain, useApp, useSkin, useTheme, useView } from './app.ts';
+import { Drawing } from './Drawing.tsx';
 import { amountText, Heading, Say, useHold, when, When, Who } from './parts.tsx';
 import { CratesIn, CratesOut } from './Crates.tsx';
 import { Mark } from './Mark.tsx';
@@ -15,6 +16,7 @@ import { showAmount } from '../lib/money.ts';
 export function Home() {
   const { wallet, go } = useApp();
   const view = useView();
+  const skin = useSkin();
   const theme = useTheme();
   const { words, problems } = theme;
   const [busy, setBusy] = useState(false);
@@ -80,7 +82,7 @@ export function Home() {
   const stock = view.account && (
     <section className="stock" aria-labelledby="stock">
       <h2 id="stock">{words.stock}</h2>
-      {view.theme === 'timber' ? <Shed /> : <SeaBed />}
+      {skin ? <Shelves /> : view.theme === 'timber' ? <Shed /> : <SeaBed />}
       <button type="button" className="manage" onClick={() => go('goods')}>
         {words.manage}
       </button>
@@ -120,6 +122,26 @@ function Shed() {
         <li key={assetId(asset)} {...hold}>
           <Rack goods={artOf(book!, asset)} amount={balance} />
           <p className="tally">
+            <Count asset={asset} amount={balance} />
+          </p>
+          {theme.id === 'real' && !knownFor(asset) && <Unverified asset={asset} />}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The goods of a theme somebody made. How they are set out is up to the theme. */
+function Shelves() {
+  const { account, book } = useView();
+  const theme = useTheme();
+  const hold = useHold();
+  return (
+    <ul className="shelves">
+      {account!.holdings.map(({ asset, balance }) => (
+        <li key={assetId(asset)} {...hold}>
+          <Drawing goods={artOf(book!, asset)} />
+          <p className="ticket">
             <Count asset={asset} amount={balance} />
           </p>
           {theme.id === 'real' && !knownFor(asset) && <Unverified asset={asset} />}

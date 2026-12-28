@@ -1,0 +1,547 @@
+/*
+ * What every saved theme shares. A theme only brings colours, pictures and a choice of letters,
+ * corners and shelves, so nothing in its file is ever read as CSS.
+ */
+:is([data-scene='skin'], .swatch) {
+  --body: 'Alegreya Sans', Optima, Candara, sans-serif;
+  --weight: 400;
+  --slope: normal;
+  --sign-size: 1;
+  --round: 0;
+}
+[data-scene='skin'] {
+  --paper: var(--card);
+  --strong: var(--button);
+  --focus: var(--ink);
+  color: var(--ink);
+  background: var(--page);
+  font-family: var(--body);
+}
+
+/* Letters */
+[data-fonts='bakery'] {
+  --body: Kreon, Rockwell, Georgia, serif;
+  --letters: Caprasimo, Cooper, Georgia, serif;
+}
+[data-fonts='poster'] {
+  --letters: 'Bowlby One', Impact, sans-serif;
+  --sign-size: 0.82;
+}
+[data-fonts='label'] {
+  --body: Kreon, Rockwell, Georgia, serif;
+  --letters: Kreon, Rockwell, Georgia, serif;
+  --weight: 700;
+}
+[data-fonts='stencil'] {
+  --body: Podkova, Rockwell, serif;
+  --letters: 'Stardos Stencil', Podkova, serif;
+  --weight: 700;
+}
+[data-fonts='chart'] {
+  --letters: Alegreya, 'Iowan Old Style', Georgia, serif;
+  --weight: 500;
+  --slope: italic;
+  --sign-size: 1.15;
+}
+[data-corners='soft'] {
+  --round: 0.4rem;
+}
+[data-corners='round'] {
+  --round: 1rem;
+}
+[data-scene='skin'] :is(h1, .fascia, .held, .ticket b),
+.swatch :is(.sign, .ticket b) {
+  font-family: var(--letters);
+  font-weight: var(--weight, 400);
+  font-style: var(--slope, normal);
+}
+[data-scene='skin'] h1 {
+  font-size: calc(clamp(1.8rem, 6.5vw, 2.5rem) * var(--sign-size, 1));
+  line-height: 1.15;
+}
+/* These letters come in one weight only, and a browser's own bold smears them. */
+[data-scene='skin'] h1 .who {
+  font-weight: inherit;
+}
+[data-scene='skin'] h2 {
+  font-size: 1.3rem;
+}
+[data-scene='skin'] .home > h1 {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+/* The sign over the door, with the theme's own strip hanging from it */
+[data-scene='skin'] .bar {
+  position: relative;
+  background: var(--bar);
+  color: var(--bar-ink);
+}
+[data-scene='skin'] .fascia {
+  font-size: calc(1.5rem * var(--sign-size, 1));
+  line-height: 1.1;
+}
+[data-scene='skin'] .bar button {
+  background: none;
+  border: 2px solid currentcolor;
+  border-radius: var(--round);
+  padding-inline: 0.65rem;
+  font-size: 0.94rem;
+}
+[data-scene='skin'] .bar button.hide {
+  background: var(--bar-ink);
+  border-color: var(--bar-ink);
+  color: var(--bar);
+}
+[data-scene='skin'] :is(.bar, .places) :focus-visible {
+  outline-color: var(--bar-ink);
+}
+[data-scene='skin'] .bar::after,
+[data-scene='skin'] .gate h1::after,
+.swatch .sign::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 1.1rem;
+  background: var(--trim) 0 0 / auto 100% repeat-x;
+  /* On some screens the top of the picture bleeds into its last row. */
+  clip-path: inset(0 0 1px);
+  pointer-events: none;
+}
+[data-scene='skin'] .bar ~ .page {
+  padding-top: 2.1rem;
+}
+[data-scene='skin'] .places {
+  background: var(--bar);
+  color: var(--bar-ink);
+}
+[data-scene='skin'] .places [aria-current='page'] {
+  background: var(--card);
+  color: var(--card-ink);
+  font-weight: 700;
+}
+[data-scene='skin'] .places :focus-visible {
+  outline-offset: -6px;
+}
+[data-scene='skin'] .places [aria-current='page']:focus-visible {
+  outline-color: var(--card-ink);
+}
+
+/* Buttons */
+[data-scene='skin'] :is(.page, .gate, dialog) :is(button, a.button) {
+  background: var(--card);
+  color: var(--card-ink);
+  border: 2px solid var(--line);
+  border-radius: var(--round);
+}
+[data-scene='skin'] :is(.page, .gate, dialog) :is(button, a.button):hover {
+  border-color: var(--card-ink);
+}
+[data-scene='skin'] :is(.page, .gate, dialog) button.main {
+  background: var(--button);
+  border-color: var(--button);
+  color: var(--button-ink);
+  font-weight: 700;
+}
+[data-scene='skin'] :is(.page, .gate, dialog) button.main:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+[data-scene='skin'] :is(.page, .gate, dialog) button.danger {
+  color: var(--warn);
+}
+[data-scene='skin'] :is(.page, .gate, dialog) button:disabled {
+  background: none;
+  border-style: dashed;
+  border-color: var(--line);
+  color: var(--ink);
+  font-weight: 400;
+}
+[data-scene='skin'] .signs {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+[data-scene='skin'] .signs button {
+  min-height: 3.4rem;
+  font-size: 1.1rem;
+}
+
+/* The goods */
+[data-scene='skin'] .shelves {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.shelves li {
+  min-width: 0;
+  touch-action: manipulation;
+}
+img.load {
+  object-fit: contain;
+}
+.shelves li > small {
+  display: block;
+  padding: 0.3rem 0.5rem;
+}
+.ticket {
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.ticket b {
+  font-size: 1.55rem;
+}
+.ticket small {
+  font-size: 0.62em;
+}
+
+/*
+ * A preview in the marketplace can have another layout than the page around it, so each layout
+ * only counts on the front page or in a preview of its own.
+ */
+
+/* Standing on boards, with a ticket pinned to the edge below */
+:is([data-stock='shelves'] .home, .swatch[data-stock='shelves']) .shelves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+:is([data-stock='shelves'] .home, .swatch[data-stock='shelves']) .shelves li {
+  display: grid;
+  /* Shared rows, so a long number can't lift one board above the next. */
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+}
+:is([data-stock='shelves'] .home, .swatch[data-stock='shelves']) .shelves .load {
+  width: min(88%, 10rem);
+  height: 7rem;
+  margin: 0.9rem auto 0;
+  object-position: bottom;
+}
+:is([data-stock='shelves'] .home, .swatch[data-stock='shelves']) .ticket {
+  align-content: center;
+  padding: 0.55rem 0.6rem 0.65rem;
+  text-align: center;
+  background: var(--shelf);
+  color: var(--shelf-ink);
+}
+/* The board runs on to the wall, however few goods are on it. */
+:is([data-stock='shelves'] .home, .swatch[data-stock='shelves']) .shelves {
+  overflow: hidden;
+}
+:is([data-stock='shelves'] .home, .swatch[data-stock='shelves']) .shelves .ticket {
+  border-image: conic-gradient(var(--shelf) 0 0) fill 0 / 0 / 0 100vw 0 0;
+}
+
+/* Lying in a pile, longest side out, with a label beside each */
+:is([data-stock='rolls'] .home, .swatch[data-stock='rolls']) .shelves li {
+  display: grid;
+  grid-template-columns: min(55%, 11.5rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 0 0.9rem;
+  border-bottom: 0.45rem solid var(--shelf);
+}
+:is([data-stock='rolls'] .home, .swatch[data-stock='rolls']) .shelves .load {
+  width: 100%;
+  height: 4.6rem;
+  object-position: left bottom;
+}
+:is([data-stock='rolls'] .home, .swatch[data-stock='rolls']) .shelves li > small {
+  grid-column: 1 / -1;
+}
+
+/* Cards standing in a rack: the name on a band, the picture below it */
+:is([data-stock='packets'] .home, .swatch[data-stock='packets']) .shelves {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr));
+  gap: 0.8rem;
+  padding: 0.8rem 0.8rem 1.1rem;
+  background: var(--shelf);
+  color: var(--shelf-ink);
+}
+:is([data-stock='packets'] .home, .swatch[data-stock='packets']) .shelves li {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  background: var(--card);
+  color: var(--card-ink);
+}
+:is([data-stock='packets'] .home, .swatch[data-stock='packets']) .shelves .load {
+  width: 100%;
+  height: 8.4rem;
+  padding: 0.5rem;
+}
+:is([data-stock='packets'] .home, .swatch[data-stock='packets']) .ticket {
+  padding: 0.5rem 0.6rem 0.4rem;
+  border-bottom: 2px solid currentcolor;
+}
+:is([data-stock='packets'] .home, .swatch[data-stock='packets']) .ticket b {
+  display: block;
+  font-size: 1.15rem;
+}
+
+/* The book of what came and went */
+[data-scene='skin'] .log {
+  border-top: 2px solid var(--line);
+}
+[data-scene='skin'] .log li {
+  border-bottom: 1px solid var(--line);
+}
+[data-scene='skin'] :is(.people, .crates) li {
+  border-bottom: 1px solid var(--line);
+}
+
+/* Slips and questions */
+[data-scene='skin'] :is(.slip, dialog, .offer) {
+  background: var(--card);
+  color: var(--card-ink);
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+}
+[data-scene='skin'] .slip {
+  margin-top: 1rem;
+  padding: 1.1rem 1.1rem 1.4rem;
+}
+[data-scene='skin'] .slip :is(h1, h2) {
+  margin-top: 0;
+}
+[data-scene='skin'] :is(.slip, dialog) {
+  --focus: var(--card-ink);
+}
+[data-scene='skin'] .field :is(input:not([type='radio']), select, textarea) {
+  background: var(--card);
+  color: var(--card-ink);
+  border: 2px solid var(--line);
+  border-radius: min(var(--round), 0.5rem);
+}
+[data-scene='skin'] ::placeholder {
+  color: inherit;
+}
+[data-scene='skin'] .wrong :is(input, select, textarea) {
+  border-color: var(--warn);
+}
+[data-scene='skin'] .error,
+[data-scene='skin'] .seen {
+  color: var(--warn);
+}
+[data-scene='skin'] .seen {
+  margin-top: 0.4rem;
+}
+[data-scene='skin'] .seen.covered {
+  color: inherit;
+}
+[data-scene='skin'] .summary > div {
+  border-bottom: 1px solid var(--line);
+}
+[data-scene='skin'] .held {
+  font-size: calc(2.4rem * var(--sign-size, 1));
+  line-height: 1.2;
+}
+[data-scene='skin'] .warning {
+  padding: 0.2rem 0 0.2rem 1rem;
+  border-left: 0.4rem solid var(--warn);
+}
+[data-scene='skin'] .journey {
+  position: relative;
+  height: 7rem;
+  margin: 1rem 0;
+  border-bottom: 4px solid var(--shelf);
+  overflow: hidden;
+}
+[data-scene='skin'] .journey .parcel {
+  position: absolute;
+  bottom: 0;
+  left: 1rem;
+  width: 6.5rem;
+}
+[data-scene='skin'] .journey.arrived .parcel {
+  left: auto;
+  right: 1rem;
+}
+[data-scene='skin'] .scratch {
+  background: var(--card);
+  color: var(--card-ink);
+  border: 4px solid var(--line);
+  border-radius: var(--round);
+}
+
+/* The door, shut */
+[data-scene='skin'] .gate h1 {
+  position: relative;
+  margin-bottom: 1.6rem;
+  padding: 1rem;
+  background: var(--bar);
+  color: var(--bar-ink);
+  text-align: center;
+}
+[data-scene='skin'] .gate > p {
+  margin-top: 0.8rem;
+}
+
+/* Marketplace. These show on every look, so they only use what every look has. */
+.offers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1.5rem 1.25rem;
+  margin-top: 1.25rem;
+}
+.offer {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.page .offer h2 {
+  margin: 0.8rem 0 0.2rem;
+}
+.offer .buttons {
+  margin-top: 0.8rem;
+}
+[data-scene='skin'] .offer {
+  padding-bottom: 1rem;
+}
+[data-scene='skin'] .offer > :not(.swatch) {
+  margin-inline: 1rem;
+}
+.own .offers {
+  max-width: 24rem;
+}
+a.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+[data-scene='skin'] a.button {
+  text-decoration: none;
+}
+.swatch {
+  overflow: hidden;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 0.8rem;
+}
+.swatch .sign {
+  position: relative;
+  padding: 0.5rem 0.7rem 0.55rem;
+  background: var(--bar);
+  color: var(--bar-ink);
+  font-size: calc(1.3rem * var(--sign-size, 1));
+  line-height: 1.1;
+}
+.swatch .sign::after {
+  height: 0.75rem;
+}
+/* Three times over, so that these small sizes win from the layouts above. */
+.swatch.swatch.swatch .shelves {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 1.2rem 0.6rem 0.8rem;
+}
+.swatch.swatch.swatch .shelves .load {
+  height: 4.6rem;
+}
+.swatch.swatch.swatch .ticket {
+  padding: 0.35rem 0.3rem 0.4rem;
+}
+.swatch.swatch.swatch .ticket b {
+  font-size: 1rem;
+}
+.swatch.swatch.swatch[data-stock='rolls'] .shelves {
+  display: block;
+}
+.swatch.swatch.swatch[data-stock='rolls'] .shelves li {
+  grid-template-columns: 5.4rem minmax(0, 1fr);
+}
+.swatch.swatch.swatch[data-stock='rolls'] .shelves .load {
+  height: 2.1rem;
+}
+.swatch.swatch.swatch[data-stock='rolls'] .ticket {
+  padding: 0;
+}
+.swatch.swatch.swatch[data-stock='packets'] .shelves {
+  gap: 0.4rem;
+  padding: 0.4rem 0.4rem 0.6rem;
+}
+.swatch.swatch.swatch[data-stock='packets'] .shelves .load {
+  padding: 0.25rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-scene='skin'] .journey.going .parcel {
+    animation: carry 6s ease-in-out infinite alternate;
+  }
+}
+@keyframes carry {
+  to {
+    left: calc(100% - 7.5rem);
+  }
+}
+@media (forced-colors: active) {
+  .shelves li,
+  .offer {
+    border: 2px solid ButtonText;
+  }
+}
+@media (min-width: 40rem) {
+  [data-stock='shelves'] .home .shelves {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 50rem) {
+  [data-scene='skin'] .bar {
+    padding-block: 0.9rem;
+  }
+  [data-scene='skin'] .fascia {
+    font-size: calc(2.2rem * var(--sign-size, 1));
+  }
+  [data-scene='skin'] .bar,
+  [data-scene='skin'] .places ul {
+    padding-inline: max(1rem, calc((100vw - 66rem) / 2));
+    max-width: none;
+  }
+  [data-scene='skin'] .places {
+    position: relative;
+  }
+  /* The pages sit under the sign here, so the strip hangs from them. */
+  [data-scene='skin'] .bar::after {
+    display: none;
+  }
+  [data-scene='skin'] .places::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 1.4rem;
+    background: var(--trim) 0 0 / auto 100% repeat-x;
+    clip-path: inset(0 0 1px);
+    pointer-events: none;
+  }
+  [data-scene='skin'] .places li {
+    flex: 0 0 auto;
+    min-width: 8.5rem;
+  }
+  [data-scene='skin'] .bar ~ .page {
+    padding-top: 3rem;
+  }
+  [data-scene='skin'] .page:has(.home) {
+    max-width: 68rem;
+  }
+  /* The shelves are on the left, and the book lies open beside them. */
+  [data-scene='skin'] .home {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    gap: 0 3rem;
+    align-items: start;
+  }
+  [data-scene='skin'] .home > * {
+    grid-column: 1;
+  }
+  [data-scene='skin'] .home > section.history {
+    grid-column: 2;
+    grid-row: 1 / span 12;
+  }
+  [data-scene='skin'] .home > .history h2,
+  [data-scene='skin'] .home > .stock h2 {
+    margin-top: 0.25rem;
+  }
+}

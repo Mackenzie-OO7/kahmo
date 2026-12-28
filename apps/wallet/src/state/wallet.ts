@@ -1,5 +1,5 @@
 import { Keypair } from '@stellar/stellar-sdk/base';
-import { createNames, sameName, tidyGoodsName, tidyName, type ThemeId } from '@kahmo/disguise';
+import { BadTheme, createNames, sameName, tidyGoodsName, tidyName } from '@kahmo/disguise';
 import { accountSeed, checkPhrase, nameSecret, phraseToSeed } from '../keys/derive.ts';
 import { makePasskey, readPasskey } from '../keys/passkey.ts';
 import { waitAfter } from '../keys/pin.ts';
@@ -59,6 +59,7 @@ import {
   type Book,
 } from './book.ts';
 import type { CopyFile } from './copyFile.ts';
+import { MOST_SKINS, wearable, type Saved } from './skins.ts';
 import type { Disk, Tries } from './disk.ts';
 import { packNotes, readNotes, withNotes } from './notes.ts';
 
@@ -94,7 +95,10 @@ export type How = { pin: string } | { passkey: true };
 
 export interface View {
   phase: 'starting' | 'new' | 'locked' | 'open';
-  theme: ThemeId;
+  /** The id of the look that is on. */
+  theme: string;
+  /** Themes the user saved, besides the two that come with the app. */
+  skins: readonly Saved[];
   hasPasskey: boolean;
   book: Book | null;
   /** Undefined until the first answer. Null when the account is not on the ledger yet. */
@@ -116,8 +120,10 @@ export interface Tools {
   copy: CopyFile;
   horizon: Horizon;
   poolId: string;
-  readTheme(): ThemeId;
-  writeTheme(theme: ThemeId): void;
+  readTheme(): string;
+  writeTheme(theme: string): void;
+  /** Themes found on the device. */
+  skins?: readonly Saved[];
 }
 
 const EMPTY = {
@@ -130,6 +136,10 @@ const EMPTY = {
   strangers: {},
   realUntil: 0,
 } as const;
+
+/** The look to show for an id. A theme that is not here any more falls back to the first one. */
+const worn = (id: string, skins: readonly Saved[]): string =>
+  id === 'sea' || skins.some(({ skin }) => skin.id === id) ? id : 'timber';
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -148,7 +158,14 @@ export class Wallet {
   #round = 0;
 
   constructor(readonly tools: Tools) {
-    this.view = { ...EMPTY, phase: 'starting', theme: tools.readTheme(), hasPasskey: false };
+    const skins = tools.skins ?? [];
+    this.view = {
+      ...EMPTY,
+      phase: 'starting',
+      skins,
+      theme: worn(tools.readTheme(), skins),
+      hasPasskey: false,
+    };
   }
 
   subscribe = (listener: () => void): (() => void) => {
@@ -240,7 +257,7 @@ export class Wallet {
     wipe(plain);
     this.#everydayKey = key;
     this.#names = await createNames(fromBase64(book.nameSecret));
-    this.#set({ ...EMPTY, phase: 'open', book, theme: book.theme });
+    this.#set({ ...EMPTY, phase: 'open', book, theme: worn(book.theme, this.view.skins) });
   }
 
   lock(): void {
@@ -304,7 +321,14 @@ export class Wallet {
     this.lock();
     await this.#inOrder(() => this.tools.disk.erase());
     this.#vault = null;
-    this.#set({ ...EMPTY, phase: 'new', hasPasskey: false });
+    this.tools.writeTheme(worn(this.view.theme, []));
+    this.#set({
+      ...EMPTY,
+      phase: 'new',
+      hasPasskey: false,
+      skins: [],
+      theme: worn(this.view.theme, []),
+    });
   }
 
   // Saved details
@@ -333,10 +357,37 @@ export class Wallet {
     return saved;
   }
 
-  async setTheme(theme: ThemeId): Promise<void> {
+  // Themes
+
+  async setTheme(id: string): Promise<void> {
+    const theme = worn(id, this.view.skins);
     this.tools.writeTheme(theme);
     this.#set({ theme });
     if (this.view.phase === 'open') await this.update((book) => ({ ...book, theme }));
+  }
+
+  /** Keeps a theme on this device. One with the same id takes the place of the old one. */
+  async saveSkin(file: unknown, library: boolean): Promise<Saved> {
+    const saved = wearable({ file, library });
+    const others = this.view.skins.filter(({ skin }) => skin.id !== saved.skin.id);
+    const old = this.view.skins.find(({ skin }) => skin.id === saved.skin.id);
+    // Somebody else's theme must not quietly replace the user's own, or the other way round.
+    if (old && old.library !== library)
+      throw new BadTheme(`You already have a theme with the id "${old.skin.id}". Remove it first.`);
+    if (others.length >= MOST_SKINS)
+      throw new BadTheme(`${MOST_SKINS} is the most you can keep. Remove one first.`);
+    await this.#keepSkins([...others, saved]);
+    return saved;
+  }
+
+  async dropSkin(id: string): Promise<void> {
+    if (this.view.theme === id) await this.setTheme('timber');
+    await this.#keepSkins(this.view.skins.filter(({ skin }) => skin.id !== id));
+  }
+
+  async #keepSkins(skins: readonly Saved[]): Promise<void> {
+    await this.tools.disk.writeSkins(skins.map(({ file, library }) => ({ file, library })));
+    this.#set({ skins });
   }
 
   // People

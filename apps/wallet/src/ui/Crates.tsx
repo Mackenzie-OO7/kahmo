@@ -5,20 +5,13 @@ import { assetId } from '../stellar/network.ts';
 import { holdingOf } from '../stellar/payment.ts';
 import { showAmount } from '../lib/money.ts';
 import { artOf, settledProblem, useApp, useTheme, useView } from './app.ts';
+import { Drawing, Parcel } from './Drawing.tsx';
 import { amountText, CodeForm, Heading, Say, Who } from './parts.tsx';
 import { Scratch } from './Scratch.tsx';
-import { Find } from './sea/art.tsx';
-import { Clam } from './sea/clam.tsx';
-import { Rack } from './timber/art.tsx';
-import { SealedCrate } from './timber/crate.tsx';
 
 const DAY = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long' });
 /** Anyone can send crates, so a flood of them must not bury the page. */
 const MOST_SHOWN = 20;
-
-function Parcel() {
-  return useView().theme === 'timber' ? <SealedCrate /> : <Clam />;
-}
 
 /** Crates other people left. What is inside is never said here. */
 export function CratesIn() {
@@ -139,7 +132,7 @@ export function CratePage() {
 
 function Opening({ crate }: { crate: Crate }) {
   const { wallet, go } = useApp();
-  const { book, account, theme: scene } = useView();
+  const { book, account } = useView();
   const theme = useTheme();
   const { words, problems } = theme;
   const mine = crate.from === book!.mainAddress;
@@ -163,7 +156,7 @@ function Opening({ crate }: { crate: Crate }) {
       </Heading>
       {stranger && <p>{words.crate.strangersHelp}</p>}
       <Scratch id={crate.id} covered={!open} onReveal={() => setOpen(true)}>
-        {scene === 'timber' ? <Rack goods={art} amount={crate.amount} /> : <Find goods={art} />}
+        <Drawing goods={art} amount={crate.amount} />
         <p>
           <b>{number}</b> <span>{what.slice(number.length + 1)}</span>
         </p>

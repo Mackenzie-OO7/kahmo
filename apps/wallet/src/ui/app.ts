@@ -4,6 +4,7 @@ import {
   themes,
   type Art,
   type Goods,
+  type Skin,
   type ProblemKey,
   type Theme,
 } from '@kahmo/disguise';
@@ -19,7 +20,7 @@ import type { Settled } from '../stellar/outbox.ts';
 import { real } from '../words/real.ts';
 
 export type Place =
-  'home' | 'people' | 'pocket' | 'settings' | 'send' | 'receive' | 'goods' | 'crate';
+  'home' | 'people' | 'pocket' | 'settings' | 'themes' | 'send' | 'receive' | 'goods' | 'crate';
 
 /** What a page should be about. A crate is named by its id, so nothing real is kept here. */
 export interface About {
@@ -59,14 +60,23 @@ export interface Look extends Theme {
   token(asset: Asset): Goods;
 }
 
+/** The saved theme that is on. Null for the two looks that come with the app. */
+export const useSkin = (): Skin | null => {
+  const { theme, skins } = useView();
+  return skins.find(({ skin }) => skin.id === theme)?.skin ?? null;
+};
+
+/** The words of a look, before the user's own names for things. */
+export const wordsOf = ({ theme, skins }: Pick<View, 'theme' | 'skins'>): Theme =>
+  skins.find(({ skin }) => skin.id === theme)?.theme ?? themes[theme === 'sea' ? 'sea' : 'timber'];
+
 /** The disguise as this person has set it up, whether or not someone is looking underneath. */
-export function disguiseOf(book: Book | null, look: 'timber' | 'sea'): Look {
-  const plain = themes[look];
-  const fuel = book && wornBy(book, assetId(XLM), look);
+export function disguiseOf(book: Book | null, plain: Theme): Look {
+  const fuel = book && wornBy(book, assetId(XLM), plain);
   const theme = fuel && fuel !== plain.goods.xlm ? renameFuel(plain, fuel) : plain;
   return {
     ...theme,
-    token: (asset) => (book && wornBy(book, assetId(asset), look)) ?? theme.goods.unknown,
+    token: (asset) => (book && wornBy(book, assetId(asset), plain)) ?? theme.goods.unknown,
   };
 }
 
@@ -84,8 +94,8 @@ export function artOf(book: Book, asset: Asset): Art {
 
 /** The words to use right now: the disguise, or the plain ones while someone looks underneath. */
 export function useTheme(): Look {
-  const { theme, book, realUntil } = useView();
-  const disguise = useMemo(() => disguiseOf(book, theme), [book, theme]);
+  const { theme, skins, book, realUntil } = useView();
+  const disguise = useMemo(() => disguiseOf(book, wordsOf({ theme, skins })), [book, theme, skins]);
   return realUntil ? REAL : disguise;
 }
 

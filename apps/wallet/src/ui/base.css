@@ -45,7 +45,8 @@ textarea {
   font: inherit;
   color: inherit;
 }
-svg {
+svg,
+img {
   display: block;
 }
 small {
@@ -589,7 +590,7 @@ dialog h2 {
   justify-content: center;
   height: 100%;
 }
-.scratch .inside svg {
+.scratch .inside :is(svg, .load) {
   width: 52%;
   max-height: 58%;
 }

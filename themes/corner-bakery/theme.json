@@ -1,0 +1,141 @@
+{
+  "id": "corner-bakery",
+  "title": "Corner Bakery",
+  "by": "the house",
+  "about": "A blue and white shop on the corner, with bread on wooden shelves and a cat by the oven.",
+  "fonts": "bakery",
+  "stock": "shelves",
+  "corners": "soft",
+  "colours": {
+    "page": "#dceaee",
+    "ink": "#2b1a10",
+    "card": "#fffdf6",
+    "cardInk": "#2b1a10",
+    "bar": "#1d4f7c",
+    "barInk": "#fff4d6",
+    "button": "#b5312c",
+    "buttonInk": "#fffdf6",
+    "line": "#5d7480",
+    "warn": "#a01d14",
+    "shelf": "#7b4a25",
+    "shelfInk": "#fff4dc"
+  },
+  "labels": {
+    "home": "Shop",
+    "stock": "On the shelves",
+    "people": "Regulars",
+    "send": "Write an order",
+    "sendTo": "Bake for",
+    "receive": "Take in",
+    "history": "Order book",
+    "settings": "Kitchen",
+    "backOffice": "Recipe drawer",
+    "fill": "Fill the oven",
+    "payPrivately": "Send from the oven",
+    "takeOut": "Empty the oven",
+    "receivePrivately": "Leave the oven door open",
+    "fee": "Flour",
+    "open": "Open the shop",
+    "lock": "Close up",
+    "working": "In the oven",
+    "done": "Collected"
+  },
+  "nouns": {
+    "place": "bakery",
+    "person": "customer",
+    "number": "order number",
+    "code": "till code",
+    "pocket": "oven",
+    "cover": "tea towel",
+    "room": "shelf",
+    "parcel": "cake box",
+    "maker": "baker",
+    "pet": "cat"
+  },
+  "actions": {
+    "sent": "Baked for",
+    "received": "Came in from",
+    "opened": "Shop opened by",
+    "filled": "Went into the oven",
+    "takenOut": "Came out of the oven",
+    "paidPrivately": "Night bake for",
+    "receivedPrivately": "Night bake came in",
+    "crateSent": "Cake box for",
+    "crateOpened": "Opened a cake box from",
+    "crateTakenBack": "Took back a cake box",
+    "other": "Shop work"
+  },
+  "goods": {
+    "fuel": {
+      "one": "roll",
+      "many": "rolls",
+      "picture": "roll.svg"
+    },
+    "main": {
+      "one": "loaf",
+      "many": "loaves",
+      "picture": "loaf.svg"
+    },
+    "second": {
+      "one": "baguette",
+      "many": "baguettes",
+      "picture": "baguette.svg"
+    },
+    "unknown": {
+      "one": "covered tray",
+      "many": "covered trays",
+      "picture": "covered-tray.svg"
+    }
+  },
+  "more": [
+    {
+      "one": "croissant",
+      "many": "croissants",
+      "picture": "croissant.svg"
+    },
+    {
+      "one": "bagel",
+      "many": "bagels",
+      "picture": "bagel.svg"
+    },
+    {
+      "one": "pie",
+      "many": "pies",
+      "picture": "pie.svg"
+    },
+    {
+      "one": "doughnut",
+      "many": "doughnuts",
+      "picture": "doughnut.svg"
+    },
+    {
+      "one": "pretzel",
+      "many": "pretzels",
+      "picture": "pretzel.svg"
+    },
+    {
+      "one": "cupcake",
+      "many": "cupcakes",
+      "picture": "cupcake.svg"
+    },
+    {
+      "one": "cookie",
+      "many": "cookies",
+      "picture": "cookie.svg"
+    },
+    {
+      "one": "cinnamon bun",
+      "many": "cinnamon buns",
+      "picture": "cinnamon-bun.svg"
+    }
+  ],
+  "kinds": ["large", "seeded", "salted", "sweet"],
+  "pictures": {
+    "icon": "icon.svg",
+    "trim": "awning.svg",
+    "parcel": "cake-box.svg",
+    "petAsleep": "cat-asleep.svg",
+    "petAwake": "cat-awake.svg",
+    "people": ["mug-1.svg", "mug-2.svg", "mug-3.svg", "mug-4.svg", "mug-5.svg", "mug-6.svg"]
+  }
+}

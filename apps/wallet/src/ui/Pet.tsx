@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { petNeed } from '../state/pet.ts';
-import { explain, useApp, useTheme, useView } from './app.ts';
+import { explain, useApp, useSkin, useTheme, useView } from './app.ts';
 import { Say } from './parts.tsx';
 import { saveNames } from './saveNames.ts';
 import { Turtle } from './sea/turtle.tsx';
@@ -10,6 +10,7 @@ import { Dog } from './timber/dog.tsx';
 export function Pet() {
   const { wallet, go } = useApp();
   const { book, account, theme: scene } = useView();
+  const skin = useSkin();
   const theme = useTheme();
   const { words } = theme;
   const corner = useRef<HTMLElement>(null);
@@ -44,7 +45,17 @@ export function Pet() {
 
   return (
     <section className={`pet ${mood}`} aria-label={words.pet.name} ref={corner} tabIndex={-1}>
-      {scene === 'timber' ? <Dog mood={mood} /> : <Turtle mood={mood} />}
+      {skin ? (
+        <img
+          className="animal"
+          src={mood === 'asleep' ? skin.pictures.petAsleep : skin.pictures.petAwake}
+          alt=""
+        />
+      ) : scene === 'timber' ? (
+        <Dog mood={mood} />
+      ) : (
+        <Turtle mood={mood} />
+      )}
       <div>
         <Say>{said && mood === 'asleep' ? said : line}</Say>
         {fix && (

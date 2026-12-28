@@ -1,4 +1,5 @@
-const NAME = 'kahmo-open';
+/** Never stored. Older versions use the same name, so an old tab and a new one see each other. */
+export const TAB = 'kahmo-open';
 
 /**
  * Only one tab may use the wallet, because two could overwrite each other's records.
@@ -7,7 +8,7 @@ const NAME = 'kahmo-open';
 export function claimTab(takeOver: boolean, lost: () => void): Promise<boolean> {
   return new Promise((resolve) => {
     navigator.locks
-      .request(NAME, takeOver ? { steal: true } : { ifAvailable: true }, (lock) => {
+      .request(TAB, takeOver ? { steal: true } : { ifAvailable: true }, (lock) => {
         resolve(lock !== null);
         return lock ? new Promise<void>(() => undefined) : undefined;
       })

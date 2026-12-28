@@ -11,6 +11,9 @@
   "dependencies": {
     "@fontsource/alegreya": "5.3.1",
     "@fontsource/alegreya-sans": "5.3.1",
+    "@fontsource/bowlby-one": "5.3.1",
+    "@fontsource/caprasimo": "5.3.1",
+    "@fontsource/kreon": "5.3.1",
     "@fontsource/podkova": "5.3.1",
     "@fontsource/stardos-stencil": "5.3.1",
     "@kahmo/disguise": "0.1.0",

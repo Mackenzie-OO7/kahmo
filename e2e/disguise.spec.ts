@@ -1,9 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { findLeaks } from '@kahmo/disguise';
-import { enter, FRIENDS, ME, PIN, standIn } from './ledger.ts';
+import { enter, FRIENDS, LIBRARY, ME, PIN, standIn } from './ledger.ts';
 
-const SCENES = ['timber', 'sea'] as const;
+/** Every theme in the marketplace has to pass the same checks as the two that come with the app. */
+const SCENES = ['timber', 'sea', ...LIBRARY] as const;
 const nav = (page: Page, index: number) =>
   page.getByRole('navigation').getByRole('button').nth(index).click();
 
@@ -81,6 +82,12 @@ for (const scene of SCENES) {
     await check('people');
     await nav(page, 3);
     await check('settings');
+    await page.getByRole('button', { name: 'Marketplace' }).click();
+    await page
+      .locator('.offer')
+      .nth(LIBRARY.length - 1)
+      .waitFor();
+    await check('marketplace');
     await nav(page, 0);
     await page.locator('.signs button').nth(1).click();
     await check('receive');
@@ -124,26 +131,30 @@ for (const scene of SCENES) {
     expect(problems).toEqual([]);
   });
 
-  test(`${scene}: works from 320 pixels up, and with double size text`, async ({
-    page,
-    context,
-  }) => {
-    await standIn(context);
-    await enter(page, scene);
-    for (const [width, size] of [
-      [320, '112.5%'],
-      [640, '225%'],
-      // Between a phone and a desktop.
-      [430, '112.5%'],
-      [600, '112.5%'],
-      [768, '112.5%'],
-      [900, '112.5%'],
-      [1024, '112.5%'],
-    ] as const) {
+  for (const [width, size] of [
+    [320, '112.5%'],
+    [640, '225%'],
+    // Between a phone and a desktop.
+    [430, '112.5%'],
+    [600, '112.5%'],
+    [768, '112.5%'],
+    [900, '112.5%'],
+    [1024, '112.5%'],
+  ] as const)
+    test(`${scene}: nothing is cut off at ${width} pixels, text at ${size}`, async ({
+      page,
+      context,
+    }) => {
+      await standIn(context);
+      await enter(page, scene);
       await page.setViewportSize({ width, height: 640 });
       await page.evaluate((value) => void (document.documentElement.style.fontSize = value), size);
-      for (const index of [0, 2, 3, 'tokens'] as const) {
-        await nav(page, index === 'tokens' ? 0 : index);
+      for (const index of [0, 2, 3, 'tokens', 'marketplace'] as const) {
+        await nav(page, index === 'tokens' ? 0 : index === 'marketplace' ? 3 : index);
+        if (index === 'marketplace') {
+          await page.getByRole('button', { name: 'Marketplace' }).click();
+          await page.locator('.offer').first().waitFor();
+        }
         if (index === 'tokens') {
           await page.locator('.manage').click();
           for (const one of await page.locator('.stores summary').all()) await one.click();
@@ -164,8 +175,7 @@ for (const scene of SCENES) {
           )
           .toBeLessThanOrEqual(0);
       }
-    }
-  });
+    });
 }
 
 test('everything can be done with a keyboard, and the focus always shows', async ({
