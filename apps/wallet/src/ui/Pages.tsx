@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { encode } from 'uqr';
 import { sameName, tidyName } from '@kahmo/disguise';
+import { abroadId, CHAINS, looksForeign, parseForeign, readAbroad } from '../abroad/chains.ts';
 import { pinProblem } from '../keys/pin.ts';
 import { passkeyPossible } from '../keys/passkey.ts';
 import { dropPerson, findPerson, type Person } from '../state/book.ts';
@@ -26,6 +27,7 @@ import { saveNames } from './saveNames.ts';
 import { Mark } from './Mark.tsx';
 import { Send, type Way } from './Send.tsx';
 import { MyThemes } from './Themes.tsx';
+import { placeOf } from './Trip.tsx';
 
 const PIN_HELP = 'At least 6 characters. A longer phrase is much harder to guess.';
 const PIN_WORDS = {
@@ -63,16 +65,25 @@ function Practice({ onAdded }: { onAdded: (address: string) => void }) {
 
 export function People({ onAdded }: { onAdded?: (() => void) | undefined }) {
   const { wallet } = useApp();
-  const { words, problems } = useTheme();
+  const theme = useTheme();
+  const { words, problems } = theme;
   const { book } = useView();
   const [address, setAddress] = useState('');
   const [name, setName] = useState('');
-  const [errors, setErrors] = useState<{ address?: string; name?: string }>({});
+  const [domain, setDomain] = useState('');
+  const [errors, setErrors] = useState<{ address?: string; place?: string; name?: string }>({});
   const [said, setSaid] = useState<string | null>(null);
 
   const add = async (event: SubmitEvent) => {
     event.preventDefault();
-    const parsed = parseAddress(address);
+    // Tried for anything that is not a Stellar address, so a private key pasted here is caught too.
+    const foreign = parseForeign(address);
+    const chain = CHAINS.find((one) => String(one.domain) === domain);
+    const parsed = foreign.ok
+      ? { ok: true as const, address: chain ? abroadId({ chain, ...foreign }) : '' }
+      : foreign.problem === 'secret'
+        ? foreign
+        : parseAddress(address);
     if (!parsed.ok) {
       const problem = {
         empty: problems.addressInvalid,
@@ -84,6 +95,7 @@ export function People({ onAdded }: { onAdded?: (() => void) | undefined }) {
       if (parsed.problem === 'secret') setAddress('');
       return setErrors({ address: problem });
     }
+    if (!parsed.address) return setErrors({ place: words.abroad.choose });
     if (parsed.address === book!.mainAddress || parsed.address === book!.pocketAddress)
       return setErrors({ address: problems.self });
     const typed = name.trim() ? tidyName(name) : undefined;
@@ -93,6 +105,7 @@ export function People({ onAdded }: { onAdded?: (() => void) | undefined }) {
     await wallet.savePerson(parsed.address, typed);
     setErrors({});
     setAddress('');
+    setDomain('');
     setName('');
     setSaid(wallet.nameOf(parsed.address));
     onAdded?.();
@@ -135,6 +148,26 @@ export function People({ onAdded }: { onAdded?: (() => void) | undefined }) {
             />
           )}
         </Field>
+        {looksForeign(address) && (
+          <Field label={words.abroad.where} help={words.abroad.whereHelp} error={errors.place}>
+            {({ id, describedBy, invalid }) => (
+              <select
+                id={id}
+                value={domain}
+                onChange={(event) => setDomain(event.target.value)}
+                aria-describedby={describedBy}
+                aria-invalid={invalid}
+              >
+                <option value="" />
+                {CHAINS.map((chain) => (
+                  <option key={chain.domain} value={chain.domain}>
+                    {placeOf(theme, chain)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        )}
         <Field label={words.personName} help={words.personNameHelp} error={errors.name}>
           {({ id, describedBy, invalid }) => (
             <input
@@ -162,6 +195,7 @@ function PersonRow({ person }: { person: Person }) {
   const { wallet } = useApp();
   const theme = useTheme();
   const { problems } = theme;
+  const abroad = readAbroad(person.address);
   const [name, setName] = useState(person.name);
   const [error, setError] = useState<string | null>(null);
   const [sure, setSure] = useState(false);
@@ -180,6 +214,7 @@ function PersonRow({ person }: { person: Person }) {
         <summary>
           <Mark address={person.address} />
           <Who address={person.address} />
+          {abroad && theme.id !== 'real' && <small> {abroad.chain.place}</small>}
         </summary>
         {theme.id === 'real' && <FullAddress address={person.address} />}
         <form onSubmit={rename} noValidate>

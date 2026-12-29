@@ -84,6 +84,8 @@ export class CannotPay extends Error {
       | CrateProblem
       | OpenProblem
       | 'crateGone'
+      | 'abroadDecimals'
+      | 'abroadPrice'
       | 'busy',
   ) {
     super(problem);

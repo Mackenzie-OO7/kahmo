@@ -55,6 +55,10 @@ small {
 b {
   font-weight: 700;
 }
+p a,
+small a {
+  color: inherit;
+}
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;

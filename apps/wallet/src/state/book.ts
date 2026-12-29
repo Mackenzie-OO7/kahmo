@@ -13,6 +13,7 @@ import { assetId, KNOWN } from '../stellar/network.ts';
 import type { Outgoing } from '../stellar/outbox.ts';
 
 export interface Person {
+  /** A Stellar address, or a chain and an address on it. See `abroadId`. */
   address: string;
   name: string;
   /** The user typed this name, so the recovery phrase can't bring it back. */
@@ -43,6 +44,17 @@ export interface PocketEntry {
   parts: number;
   /** Written before each transaction is sent, so a crash can be cleared up later. */
   sent: { hash: string; sequence: string; source: string }[];
+}
+
+/** Something sent to another chain. Stellar's own record does not say who it was for. */
+export interface Trip {
+  hash: string;
+  to: string;
+  at: number;
+  /** Circle has delivered it. */
+  there: boolean;
+  /** Circle tried and gave up. Its signed message can still be used to finish the delivery. */
+  failed?: boolean;
 }
 
 /** Everything the app keeps while unlocked. Stored only inside the locked everyday box. */
@@ -78,6 +90,8 @@ export interface Book {
   pocketLog: PocketEntry[];
   /** What the pocket should hold, in stroops. Anything above it came in from someone else. */
   pocketExpected: string | null;
+  /** Newest first. Missing until something was sent to another chain. */
+  trips?: Trip[];
 }
 
 export const findPerson = (book: Book, address: string): Person | undefined =>

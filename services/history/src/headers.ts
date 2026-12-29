@@ -1,4 +1,4 @@
-/** What the page may load. Everything comes from our own address except Stellar's test servers. */
+/** What the page may load. Everything comes from our own address except Stellar's and Circle's test servers. */
 const POLICY = [
   "default-src 'none'",
   // The private payment library is WebAssembly. No inline scripts and no eval.
@@ -9,7 +9,7 @@ const POLICY = [
   "img-src 'self' data:",
   "font-src 'self'",
   "manifest-src 'self'",
-  "connect-src 'self' https://horizon-testnet.stellar.org https://soroban-testnet.stellar.org https://friendbot.stellar.org",
+  "connect-src 'self' https://horizon-testnet.stellar.org https://soroban-testnet.stellar.org https://friendbot.stellar.org https://iris-api-sandbox.circle.com",
   "form-action 'none'",
   "frame-ancestors 'none'",
   "base-uri 'none'",

@@ -2,9 +2,13 @@
 const GIVEAWAYS: readonly [string, RegExp][] = [
   ['address or key', /\b[GCSMTXP][A-Z2-7]{55,68}\b/],
   ['shortened address', /\b[GCM][A-Z2-7]{3,}(?:\.{2,3}|…)[A-Z2-7]{3,}\b/],
+  ['address or key', /\b0x[0-9a-f]{4,}/i],
   ['transaction id', /\b[0-9a-f]{64}\b/i],
   ['token code', /\b(?:XLM|USDC|EURC|USDT|BTC|ETH)\b/i],
-  ['network name', /\b(?:stellar|soroban|lumens?|horizon|testnet|mainnet|friendbot)\b/i],
+  [
+    'network name',
+    /\b(?:stellar|soroban|lumens?|horizon|testnet|mainnet|friendbot|ethereum|arbitrum|polygon|avalanche|sepolia)\b/i,
+  ],
   [
     'money word',
     /\b(?:wallet|crypto(?:currency)?|blockchain|ledger|coin|token|dollars?|euros?|naira|payment|pay|paid|balance|bank|transaction|trustline|stablecoin|seed phrase|recovery phrase)\b/i,
