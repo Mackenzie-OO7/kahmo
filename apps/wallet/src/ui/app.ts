@@ -9,9 +9,11 @@ import {
   type Theme,
 } from '@kahmo/disguise';
 import { report } from '../lib/debug.ts';
+import type { AmountProblem } from '../lib/money.ts';
 import { WrongPin } from '../keys/vault.ts';
 import { PasskeyRefused } from '../keys/passkey.ts';
 import { PocketProblem, type Pocket, type PocketView } from '../pocket/pocket.ts';
+import { SavingsProblem, type Savings, type SavingsView } from '../savings/savings.ts';
 import { CannotPay, TooSoon, type View, type Wallet } from '../state/wallet.ts';
 import { wornBy, type Book } from '../state/book.ts';
 import { Unreachable } from '../stellar/horizon.ts';
@@ -20,7 +22,16 @@ import type { Settled } from '../stellar/outbox.ts';
 import { real } from '../words/real.ts';
 
 export type Place =
-  'home' | 'people' | 'pocket' | 'settings' | 'themes' | 'send' | 'receive' | 'goods' | 'crate';
+  | 'home'
+  | 'people'
+  | 'pocket'
+  | 'settings'
+  | 'themes'
+  | 'send'
+  | 'receive'
+  | 'goods'
+  | 'crate'
+  | 'savings';
 
 /** What a page should be about. A crate is named by its id, so nothing real is kept here. */
 export interface About {
@@ -31,6 +42,7 @@ export interface About {
 export interface AppTools {
   wallet: Wallet;
   pocket: Pocket;
+  savings: Savings;
   /** Asks who is looking, then shows real details. */
   askToPeek: () => void;
   go: (place: Place, about?: About) => void;
@@ -53,6 +65,11 @@ export const useView = (): View => {
 export const usePocket = (): PocketView => {
   const { pocket } = useApp();
   return useSyncExternalStore(pocket.subscribe, () => pocket.view);
+};
+
+export const useSavings = (): SavingsView => {
+  const { savings } = useApp();
+  return useSyncExternalStore(savings.subscribe, () => savings.view);
 };
 
 /** A look, together with the names this person's tokens go by in it. */
@@ -114,10 +131,24 @@ export function explain(error: unknown, theme: Theme): string {
 
 function problemOf(error: unknown): ProblemKey {
   if (error instanceof WrongPin) return 'wrongCode';
-  if (error instanceof CannotPay || error instanceof PocketProblem) return error.problem;
+  if (
+    error instanceof CannotPay ||
+    error instanceof PocketProblem ||
+    error instanceof SavingsProblem
+  )
+    return error.problem;
   if (error instanceof Unreachable) return 'offline';
   return 'unknown';
 }
+
+/** What to say about an amount that can't be read. */
+export const AMOUNT_PROBLEMS: Record<AmountProblem, ProblemKey> = {
+  empty: 'amountZero',
+  format: 'amountFormat',
+  decimals: 'amountDecimals',
+  zero: 'amountZero',
+  large: 'amountLarge',
+};
 
 export const settledProblem = (settled: Settled): ProblemKey | null =>
   settled.state === 'done' ? null : settled.state === 'failed' ? 'refused' : settled.state;

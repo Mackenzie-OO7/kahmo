@@ -70,6 +70,10 @@ export interface Book {
   /** Missing means yes. */
   pet?: boolean;
   outbox: Outgoing | null;
+  /** Something is put aside. Missing until that was looked up once. */
+  saves?: boolean;
+  /** Names the user typed for what they save for. */
+  goalNames?: { id: string; name: string }[];
   pocketReady: boolean;
   pocketLog: PocketEntry[];
   /** What the pocket should hold, in stroops. Anything above it came in from someone else. */

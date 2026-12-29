@@ -1,4 +1,5 @@
 import type { BrowserContext, Page, Route } from '@playwright/test';
+import { savingsStandIn, type PutAside } from './contracts.ts';
 
 /** Published test vector 1 of SEP-5. Never holds anything. */
 export const PHRASE = 'illness spike retreat truth genius clock brain pass fit cave bargain toe';
@@ -48,6 +49,8 @@ export interface Ledger {
   crates: { id: string }[];
   /** The issuer of the first unknown token has frozen it. */
   frozen: boolean;
+  /** What the savings contracts hold for this wallet. */
+  aside: PutAside;
 }
 
 /** A small stand-in for Stellar's servers, so these tests are fast and the same every time. */
@@ -61,7 +64,9 @@ export async function standIn(context: BrowserContext): Promise<Ledger> {
     xlm: '9846.2107400',
     frozen: false,
     crates: [],
+    aside: { goals: [], rule: null },
   };
+  await savingsStandIn(context, ledger.aside);
   const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
   const payment = (
     id: number,

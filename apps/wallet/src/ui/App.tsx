@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Pocket } from '../pocket/pocket.ts';
+import { USDC } from '../savings/contracts.ts';
+import type { Savings } from '../savings/savings.ts';
 import { claimTab } from '../state/tab.ts';
 import type { Wallet } from '../state/wallet.ts';
+import { holdingOf } from '../stellar/payment.ts';
 import {
   AppContext,
   useApp,
@@ -19,11 +22,18 @@ import { Home } from './Home.tsx';
 import { CodeForm, Heading, Say } from './parts.tsx';
 import { People, PocketPage, Receive, Settings } from './Pages.tsx';
 import { Send } from './Send.tsx';
+import { SavingsPage } from './Savings.tsx';
 import { Setup } from './Setup.tsx';
 import { putOn } from './skin/dress.ts';
 import { Marketplace } from './Themes.tsx';
 
-export function App({ wallet, pocket }: { wallet: Wallet; pocket: Pocket }) {
+interface Props {
+  wallet: Wallet;
+  pocket: Pocket;
+  savings: Savings;
+}
+
+export function App({ wallet, pocket, savings }: Props) {
   const [place, setPlace] = useState<Place>('home');
   const [about, setAbout] = useState<About>({});
   const [peeking, setPeeking] = useState(false);
@@ -60,6 +70,7 @@ export function App({ wallet, pocket }: { wallet: Wallet; pocket: Pocket }) {
     () => ({
       wallet,
       pocket,
+      savings,
       askToPeek: () => setPeeking(true),
       about,
       go: (next, what = {}) => {
@@ -69,7 +80,7 @@ export function App({ wallet, pocket }: { wallet: Wallet; pocket: Pocket }) {
         scrollTo(0, 0);
       },
     }),
-    [wallet, pocket, about],
+    [wallet, pocket, savings, about],
   );
 
   return (
@@ -130,7 +141,7 @@ function Inside(props: {
   stopPeeking: () => void;
 }) {
   const { place, setPlace, peeking, stopPeeking } = props;
-  const { wallet, pocket } = useApp();
+  const { wallet, pocket, savings } = useApp();
   const view = useView();
   useScene();
 
@@ -187,6 +198,13 @@ function Inside(props: {
     };
   }, [open, wallet]);
 
+  // Looked up once after unlocking, and not at all for someone who never put anything aside.
+  const maySave =
+    open && view.book?.saves !== false && Boolean(view.account && holdingOf(view.account, USDC));
+  useEffect(() => {
+    if (maySave) void savings.refresh().catch(() => undefined);
+  }, [maySave, savings]);
+
   if (view.phase === 'starting') return <main className="gate" aria-busy="true" />;
   if (view.phase === 'new')
     return (
@@ -219,6 +237,8 @@ function PlacePage({ place, setPlace }: { place: Place; setPlace: (place: Place)
       return <Marketplace />;
     case 'crate':
       return <CratePage />;
+    case 'savings':
+      return <SavingsPage />;
     case 'goods':
       return <GoodsPage />;
     case 'receive':

@@ -12,6 +12,8 @@ export type GoodsKey = 'xlm' | 'usdc' | 'eurc' | 'unknown';
 /** Everything that happens in a wallet. */
 export type ActionKey =
   | 'sent'
+  | 'putAside'
+  | 'tookBack'
   | 'received'
   | 'opened'
   | 'filled'
@@ -69,6 +71,14 @@ export type ProblemKey =
   | 'goodsNameTaken'
   | 'goodsRefused'
   | 'copyBad'
+  | 'savingTooMuch'
+  | 'savingTooLate'
+  | 'savingShut'
+  | 'savingGone'
+  | 'savingMany'
+  | 'savingTooSoon'
+  | 'savingNotToday'
+  | 'savingNotEmpty'
   | 'crateRoom'
   | 'crateNotTaken'
   | 'crateGone'
@@ -194,6 +204,51 @@ export interface Words {
     /** Followed by a date. */
     backFrom: string;
   };
+  /** Money put aside, for a goal or with each payment. `{goods}` becomes the name of the goods. */
+  save: {
+    title: string;
+    about: string;
+    needs: string;
+    /** Followed by a number, when the user gave no name. */
+    goal: string;
+    none: string;
+    start: string;
+    name: string;
+    nameHelp: string;
+    target: string;
+    by: string;
+    shut: string;
+    shutHelp: string;
+    /** These two are followed by a date. */
+    shutUntil: string;
+    readyBy: string;
+    full: string;
+    late: string;
+    add: string;
+    take: string;
+    /** Said in front of the amount that comes back. */
+    back: string;
+    rule: string;
+    ruleHelp: string;
+    percent: string;
+    round: string;
+    noRound: string;
+    into: string;
+    pile: string;
+    day: string;
+    dayHelp: string;
+    startRule: string;
+    changeRule: string;
+    endRule: string;
+    takePile: string;
+    /** These two are followed by a date and time. */
+    opens: string;
+    openNow: string;
+    also: string;
+    alsoHelp: string;
+    aside: string;
+    noNote: string;
+  };
   /** Steps of a private payment, in order. */
   steps: { getReady: string; catchUp: string; prove: string; sign: string; submit: string };
 }
@@ -234,6 +289,8 @@ export const timber: Theme = {
   kinds: ['oak', 'pine', 'cedar', 'birch'],
   actions: {
     sent: 'Delivered to',
+    putAside: 'Laid up in the shed',
+    tookBack: 'Taken out of the shed',
     crateSent: 'Sealed crate for',
     crateOpened: 'Opened a crate from',
     crateTakenBack: 'Took back a sealed crate',
@@ -364,6 +421,46 @@ export const timber: Theme = {
       takenBack: 'It is back in the racks',
       backFrom: 'You can take it back from',
     },
+    save: {
+      title: 'Seasoning shed',
+      about: 'A stack laid up here stays put until the day you need it.',
+      needs: 'Only {goods} are laid up here, and you have no rack for them yet.',
+      goal: 'Stack',
+      none: 'Nothing is laid up yet.',
+      start: 'Lay up a new stack',
+      name: 'What it is for',
+      nameHelp: 'Leave it empty and it gets a number.',
+      target: 'How many in all',
+      by: 'Ready by',
+      shut: 'Nail it shut until then',
+      shutHelp: 'Nothing comes out before that day, unless the stack is full.',
+      shutUntil: 'Nailed shut until',
+      readyBy: 'Ready by',
+      full: 'This stack is full.',
+      late: 'Its day has come.',
+      add: 'Add to the stack',
+      take: 'Take the stack down',
+      back: 'Back to the racks',
+      rule: 'Keep some back from each load',
+      ruleHelp: 'Each time you send {goods} out, a few more go in the shed.',
+      percent: 'Out of every 100 sent',
+      round: 'Round each load up to the next',
+      noRound: 'No rounding',
+      into: 'Where they go',
+      pile: 'Loose pile',
+      day: 'Day of the month the pile opens',
+      dayHelp: 'If you change it, the new day counts from next month.',
+      startRule: 'Start keeping some back',
+      changeRule: 'Change this',
+      endRule: 'Stop keeping some back',
+      takePile: 'Take from the pile',
+      opens: 'The pile opens on',
+      openNow: 'The pile is open until',
+      also: 'Put some in the shed too',
+      alsoHelp: 'A load that does this carries no note.',
+      aside: 'Into the shed',
+      noNote: 'This customer needs a note, so nothing goes in the shed this time.',
+    },
     steps: {
       getReady: 'Warming up the van',
       catchUp: 'Reading the road book',
@@ -421,6 +518,14 @@ export const timber: Theme = {
     crateGone: 'That crate is not at the gate any more.',
     crateFull: 'There is no room in the racks for that many.',
     crateRefused: 'The crate stayed shut. Nothing changed in the racks.',
+    savingTooMuch: 'That is more than the stack has room for.',
+    savingTooLate: 'The day for that stack has passed. Take it down or lay up a new one.',
+    savingShut: 'That stack is nailed shut until its day.',
+    savingGone: 'That is not in the shed any more.',
+    savingMany: 'The shed is full. Take a stack down first.',
+    savingTooSoon: 'Pick a later day. A stack needs more than one day.',
+    savingNotToday: 'The pile is not open today.',
+    savingNotEmpty: 'Empty the pile first. Then you can stop.',
     copyBad: 'That is not a spare copy from this yard, or it is damaged. Nothing changed.',
     unknown: 'Something broke in the yard. Nothing was sent.',
   },
@@ -447,6 +552,8 @@ export const sea: Theme = {
   kinds: ['striped', 'pale', 'spotted', 'giant'],
   actions: {
     sent: 'Carried out to',
+    putAside: 'Left at the farm',
+    tookBack: 'Hauled up from the farm',
     crateSent: 'Closed clam for',
     crateOpened: 'Opened a clam from',
     crateTakenBack: 'Took back a closed clam',
@@ -576,6 +683,46 @@ export const sea: Theme = {
       takenBack: 'It is back on the sea bed',
       backFrom: 'You can take it back from',
     },
+    save: {
+      title: 'Oyster farm',
+      about: 'What you leave in a basket stays there until the day you need it.',
+      needs: 'Only {goods} are kept here, and you have no bed for them yet.',
+      goal: 'Basket',
+      none: 'No baskets on the line yet.',
+      start: 'Hang a new basket',
+      name: 'What it is for',
+      nameHelp: 'Leave it empty and it gets a number.',
+      target: 'How many in all',
+      by: 'Haul up by',
+      shut: 'Tie it shut until then',
+      shutHelp: 'Nothing comes out before that day, unless the basket is full.',
+      shutUntil: 'Tied shut until',
+      readyBy: 'Haul up by',
+      full: 'This basket is full.',
+      late: 'Its day has come.',
+      add: 'Add to the basket',
+      take: 'Empty the basket',
+      back: 'Back to the sea bed',
+      rule: 'Keep a few back each time you send',
+      ruleHelp: 'Each time you send {goods} out, a few more go to the farm.',
+      percent: 'Out of every 100 sent',
+      round: 'Round each one up to the next',
+      noRound: 'No rounding',
+      into: 'Where they go',
+      pile: 'Open tray',
+      day: 'Day of the month the tray comes up',
+      dayHelp: 'If you change it, the new day counts from next month.',
+      startRule: 'Start keeping a few back',
+      changeRule: 'Change this',
+      endRule: 'Stop keeping a few back',
+      takePile: 'Take from the tray',
+      opens: 'The tray comes up on',
+      openNow: 'The tray is up until',
+      also: 'Leave a few at the farm too',
+      alsoHelp: 'Anything sent this way carries no log note.',
+      aside: 'To the farm',
+      noNote: 'This creature needs a log note, so nothing goes to the farm this time.',
+    },
     steps: {
       getReady: 'Checking the net',
       catchUp: 'Reading the tide tables',
@@ -633,6 +780,14 @@ export const sea: Theme = {
     crateGone: 'That clam is not there any more.',
     crateFull: 'There is no room on the sea bed for that many.',
     crateRefused: 'The clam stayed shut. Nothing changed on the sea bed.',
+    savingTooMuch: 'That is more than the basket has room for.',
+    savingTooLate: 'The day for that basket has passed. Empty it or hang a new one.',
+    savingShut: 'That basket is tied shut until its day.',
+    savingGone: 'That is not on the line any more.',
+    savingMany: 'The line is full. Empty a basket first.',
+    savingTooSoon: 'Pick a later day. A basket needs more than one day.',
+    savingNotToday: 'The tray is not up today.',
+    savingNotEmpty: 'Empty the tray first. Then you can stop.',
     copyBad: 'That is not a spare copy from this station, or it is damaged. Nothing changed.',
     unknown: 'An instrument failed. Nothing was sent.',
   },

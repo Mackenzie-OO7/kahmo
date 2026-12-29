@@ -1,24 +1,27 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
 import type { ProblemKey } from '@kahmo/disguise';
-import { ONE, parseAmount, type AmountProblem, type Stroops } from '../lib/money.ts';
+import { ONE, parseAmount, type Stroops } from '../lib/money.ts';
+import { USDC } from '../savings/contracts.ts';
+import { mostFee } from '../savings/guard.ts';
 import { findPerson } from '../state/book.ts';
 import { CRATE_RESERVE, type CrateProblem } from '../stellar/crates.ts';
 import { assetId, XLM, type Asset } from '../stellar/network.ts';
 import { spendable, type PaymentProblem } from '../stellar/payment.ts';
-import { explain, settledProblem, useApp, usePocket, useTheme, useView } from './app.ts';
+import {
+  AMOUNT_PROBLEMS,
+  explain,
+  settledProblem,
+  useApp,
+  usePocket,
+  useSavings,
+  useTheme,
+  useView,
+} from './app.ts';
 import { amountText, CodeForm, Field, FullAddress, Heading, Say, Who } from './parts.tsx';
 import { Journey } from './Journey.tsx';
 
 /** From the main wallet in public, or one of the three things the pocket does. */
 export type Way = 'send' | 'fill' | 'payPrivately' | 'takeOut';
-
-const AMOUNT_PROBLEMS: Record<AmountProblem, ProblemKey> = {
-  empty: 'amountZero',
-  format: 'amountFormat',
-  decimals: 'amountDecimals',
-  zero: 'amountZero',
-  large: 'amountLarge',
-};
 
 const USUAL_FEE = 1000n;
 
@@ -30,6 +33,8 @@ interface Draft {
   fee: Stroops;
   /** Set when it goes in a crate, for the receiver to scratch open. */
   crate: { needsRoom: boolean } | null;
+  /** What is put aside in the same transaction. Null when nothing is. */
+  aside?: Stroops | null;
 }
 
 type Stage =
@@ -58,9 +63,10 @@ export function Send({
   onBack: () => void;
   onPeople: () => void;
 }) {
-  const { wallet, pocket } = useApp();
+  const { wallet, pocket, savings } = useApp();
   const view = useView();
   const pocketView = usePocket();
+  const { rule } = useSavings();
   const theme = useTheme();
   const { words, problems } = theme;
   const book = view.book!;
@@ -73,6 +79,7 @@ export function Send({
   const [text, setText] = useState('');
   const [memo, setMemo] = useState('');
   const [sealed, setSealed] = useState(false);
+  const [saves, setSaves] = useState(true);
   const [errors, setErrors] = useState<{ to?: string; amount?: string; memo?: string }>({});
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -91,6 +98,9 @@ export function Send({
           : 0n
         : pocketView.most;
   const seen = way !== 'payPrivately';
+  // Only for someone who asked for it, and only with the goods it works with.
+  const maySave = way === 'send' && !sealed && rule !== null && assetId(asset) === assetId(USDC);
+  const saving = maySave && saves;
 
   const review = async (event: SubmitEvent) => {
     event.preventDefault();
@@ -115,22 +125,37 @@ export function Send({
     try {
       let fee = pocketView.fee;
       let crate: Draft['crate'] = null;
+      let aside: Draft['aside'] = null;
       if (way === 'send' && sealed) {
         const { plan, problem, needsRoom } = await wallet.planCrate(to, asset, amount.value);
         if (problem) return showProblem(problem);
         fee = plan.fee;
         crate = { needsRoom };
       } else if (way === 'send') {
-        const { plan, problem } = await wallet.plan(to, asset, amount.value, memo.trim());
+        const words = saving ? '' : memo.trim();
+        const { plan, problem } = await wallet.plan(to, asset, amount.value, words);
+        if (saving && problem === 'memoNeeded') {
+          // A contract can't pass a memo on, so this one goes out on its own.
+          setSaves(false);
+          setNote(theme.words.save.noNote);
+        }
         if (problem) return showProblem(problem);
         fee = plan.fee;
+        const extra = saving ? await savings.aside(amount.value) : 0n;
+        if (extra > 0n) {
+          aside = extra;
+          fee = mostFee('payAndSave');
+        }
       }
       if (way === 'payPrivately' && !(await pocket.canReceive(to))) {
         setErrors({ to: words.onlyPublic });
         return;
       }
-      const note = crate ? '' : memo.trim();
-      setStage({ at: 'read', draft: { to, asset, amount: amount.value, memo: note, fee, crate } });
+      const note = crate || saving ? '' : memo.trim();
+      setStage({
+        at: 'read',
+        draft: { to, asset, amount: amount.value, memo: note, fee, crate, aside },
+      });
     } catch (error) {
       setNote(explain(error, theme));
     } finally {
@@ -229,7 +254,23 @@ export function Send({
             </p>
           </>
         )}
-        {way === 'send' && !sealed && (
+        {maySave && (
+          <>
+            <label className="tick">
+              <input
+                type="checkbox"
+                checked={saves}
+                aria-describedby="save-help"
+                onChange={(event) => setSaves(event.target.checked)}
+              />
+              {words.save.also}
+            </label>
+            <p id="save-help" className="help">
+              {words.save.alsoHelp}
+            </p>
+          </>
+        )}
+        {way === 'send' && !sealed && !saving && (
           <Field label={words.sendNote} help={`Optional. ${words.seen}.`} error={errors.memo}>
             {({ id, describedBy, invalid }) => (
               <input
@@ -328,6 +369,12 @@ function Summary({ way, draft }: { way: Way; draft: Draft }) {
         <dt>{words.sendWhat}</dt>
         <dd className="count">{amountText(theme, draft.asset, draft.amount)}</dd>
       </div>
+      {typeof draft.aside === 'bigint' && (
+        <div>
+          <dt>{words.save.aside}</dt>
+          <dd>{amountText(theme, draft.asset, draft.aside)}</dd>
+        </div>
+      )}
       <div>
         <dt>{words.fee}</dt>
         <dd>
@@ -360,7 +407,7 @@ function Review(props: {
   note: string | null;
 }) {
   const { way, draft, needsPerson, onBack, onGo, note } = props;
-  const { wallet, pocket, askToPeek } = useApp();
+  const { wallet, pocket, savings, askToPeek } = useApp();
   const view = useView();
   const theme = useTheme();
   const { words } = theme;
@@ -396,12 +443,18 @@ function Review(props: {
                         asset: draft.asset,
                         amount: draft.amount,
                       })
-                    : wallet.pay(how, {
-                        toAddress: draft.to,
-                        asset: draft.asset,
-                        amount: draft.amount,
-                        memo: draft.memo,
-                      })
+                    : typeof draft.aside === 'bigint'
+                      ? savings.payAndSave(how, {
+                          toAddress: draft.to,
+                          amount: draft.amount,
+                          aside: draft.aside,
+                        })
+                      : wallet.pay(how, {
+                          toAddress: draft.to,
+                          asset: draft.asset,
+                          amount: draft.amount,
+                          memo: draft.memo,
+                        })
                   ).then(settledProblem)
                 : (way === 'fill'
                     ? pocket.fill(how, draft.amount)

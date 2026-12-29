@@ -481,7 +481,8 @@ dialog h2 {
 .pet button {
   margin-top: 0.6rem;
 }
-.manage {
+.manage,
+.visit {
   margin-top: 0.9rem;
 }
 .stores summary svg,
@@ -490,6 +491,42 @@ dialog h2 {
   flex: none;
   width: 4rem;
   height: 3rem;
+}
+.goals summary > span:last-child > span {
+  display: block;
+}
+.goals summary :is(.stack, .net, .row-of-goods),
+.aside li :is(.stack, .net, .row-of-goods) {
+  flex: none;
+  width: 6.5rem;
+  height: auto;
+  margin: 0.4rem 0;
+}
+.aside ul {
+  margin: 0;
+}
+.aside li {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.aside li b,
+.aside li span > span {
+  display: block;
+}
+.row-of-goods {
+  display: flex;
+}
+.page .row-of-goods .load {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 2.4rem;
+  margin: 0;
+  object-fit: contain;
+}
+.row-of-goods .to-come {
+  opacity: 0.22;
 }
 .picks {
   display: grid;

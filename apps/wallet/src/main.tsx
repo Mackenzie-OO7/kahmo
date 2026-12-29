@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { Pocket, POOL_ID } from './pocket/pocket.ts';
+import { Savings } from './savings/savings.ts';
 import { browserCopyFile } from './state/copyFile.ts';
 import { openDisk } from './state/disk.ts';
 import { openSkins } from './state/skins.ts';
@@ -37,7 +38,9 @@ try {
     writeTheme: (theme) => localStorage.setItem(LOOK, theme),
     skins,
   });
-  root.render(<App wallet={wallet} pocket={new Pocket(wallet, __SPP__)} />);
+  root.render(
+    <App wallet={wallet} pocket={new Pocket(wallet, __SPP__)} savings={new Savings(wallet)} />,
+  );
   // Asks the browser not to clear our storage when space runs low.
   void navigator.storage.persist?.();
 } catch {

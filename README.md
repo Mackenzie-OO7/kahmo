@@ -22,6 +22,8 @@ Privacy is not just for transactions, it's for usage too. A zero-knowledge payme
 - **A standard account.** A `G...` address with a 24-word recovery phrase, holding XLM, USDC, EURC or any other token with a Stellar issuer.
 - **Private pocket.** Payments from it hide the receiver and the amount on the ledger, using a zero-knowledge proof made in your browser. It is built on [Stellar Private Payments](https://github.com/NethermindEth/stellar-private-payments), whose contracts check proofs with the functions added in Protocol 25 ([CAP-74](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0074.md), [CAP-75](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0075.md)).
 - **Scratch cards (claimable balances).** Send money sealed in a crate or a clam. The receiver scratches it open and claims it. After 7 days you can take back one that was never claimed.
+- **Savings goals.** Put USDC aside for something, with a date. You can lock it until then, or keep it open and take it out early.
+- **Save as you pay.** Pick a percentage, and that much is added to each USDC payment and put aside. It goes to a goal, or to a pile that opens one day a month.
 
 ## How to run
 
@@ -36,6 +38,8 @@ npm start
 Open <http://localhost:4173>, pick a skin and create a wallet. **Order a starter load** gives you 10,000 test XLM, and **Look underneath** shows the real details.
 
 To try a private payment or a claimable balance, make a second wallet in a private window. Private payments need the pocket set up in both.
+
+For the features that use USDC, press **Make room for new goods**, add USDC, then get some from [Circle's faucet](https://faucet.circle.com) (pick Stellar Testnet).
 
 ## Adding a skin
 
@@ -60,7 +64,7 @@ A skin is a folder with a `theme.json` and its pictures. The [theme standard](th
 npm run typecheck && npm run lint && npm test
 npx playwright install chromium   # once
 npm run test:e2e                  # every skin in a real browser
-npm run test:testnet              # payments, tokens and scratch cards
+npm run test:testnet              # everything except private payments
 npm run test:e2e:testnet          # private payments, takes a few minutes
 ```
 
@@ -73,9 +77,15 @@ npm run test:e2e:testnet          # private payments, takes a few minutes
 | Take 3 XLM back out       | [`8fa07fc0`](https://stellar.expert/explorer/testnet/tx/8fa07fc0853f0d28113679bcce9a3249c19ef9fb0453475ec56b30fa1c8c86e9) |
 | Send a scratch card       | [`72162ed7`](https://stellar.expert/explorer/testnet/tx/72162ed77eec720dc201d1b454917079676caa01f25ae2384233d79c04e3b948) |
 | Claim it                  | [`720f61fc`](https://stellar.expert/explorer/testnet/tx/720f61fce8357b388d5580e51be5c88af195e7be2acebb7e771cb31def7f66c0) |
+| Start a savings goal      | [`5aeffad7`](https://stellar.expert/explorer/testnet/tx/5aeffad77266cbd9e760087860aec30532cfe6da5bfa325fd0fdb35835aafe52) |
+| Pay and save into it      | [`9499b511`](https://stellar.expert/explorer/testnet/tx/9499b511c01094c99e1908b219caf9b22be98e69bd16d82f437804787fd8f1d1) |
+| Take the pile back out    | [`2bddd056`](https://stellar.expert/explorer/testnet/tx/2bddd0569e00d0192b365f4412d63a018728827d48a8360edff0cf6b7bd5cf98) |
 
 Private payments use the project's [XLM pool](https://stellar.expert/explorer/testnet/contract/CCVQ542UHTVJ7IMRH4A4X5IPPY5FTOHONQLFXBKRAOTSQBIIBW7RR3ZI) and [key registry](https://stellar.expert/explorer/testnet/contract/CCBS7EWK4FVHAZ6FFYDHCPCWCWQCXANQFCACVI4R5357KY6NQNWR4EXS), both deployed by Nethermind.
+
+Savings use Loktin's [goals](https://stellar.expert/explorer/testnet/contract/CCJH2IRI7JVZ7JV7J4XLUPVIPVMLG2HB7OBDQC2F3XLPVOVBH3QQVP4Z) and [save as you pay](https://stellar.expert/explorer/testnet/contract/CCUFRRPCCE7YVKTG3FWE2RAW5ACMU7KVACTVKDM452C5QFMABAXQTTCN) contracts.
 
 ## Limits (for now)
 
 - The pocket holds XLM only, and you can add 1 to 100 XLM at a time.
+- Savings hold USDC only, and the amounts are public on the ledger.

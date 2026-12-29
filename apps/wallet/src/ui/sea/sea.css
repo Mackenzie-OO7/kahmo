@@ -530,3 +530,14 @@
   border: 3px solid #120d0c;
   border-radius: 50% 50% 46% 46% / 72% 72% 28% 28%;
 }
+
+/* A panel net on its line */
+[data-scene='sea'] .net .frame {
+  stroke: #c9a86a;
+  stroke-width: 3;
+}
+[data-scene='sea'] .net .mesh {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 0.8;
+}

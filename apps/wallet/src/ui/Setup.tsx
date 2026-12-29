@@ -41,7 +41,8 @@ export function Setup() {
       <div className="setup welcome">
         <Heading>Kahmo</Heading>
         <p className="lead">
-          A Stellar wallet that does not look like one. Pick what other people see on your screen.
+          Privacy is not just for transactions, it&apos;s for usage too. Pick what other people see
+          on your screen.
         </p>
         <fieldset className="scenes doors">
           <legend className="sr">What other people see</legend>

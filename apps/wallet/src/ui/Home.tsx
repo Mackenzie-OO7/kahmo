@@ -9,6 +9,7 @@ import { amountText, Heading, Say, useHold, when, When, Who } from './parts.tsx'
 import { CratesIn, CratesOut } from './Crates.tsx';
 import { Mark } from './Mark.tsx';
 import { Pet } from './Pet.tsx';
+import { SavingsSign } from './Savings.tsx';
 import { DepthLines, Find } from './sea/art.tsx';
 import { Rack } from './timber/art.tsx';
 import { showAmount } from '../lib/money.ts';
@@ -100,6 +101,7 @@ export function Home() {
       {stock}
       {view.account && signs}
       <CratesOut />
+      <SavingsSign />
       <History />
       <div className="buttons quiet">
         <button type="button" onClick={() => void wallet.refresh()}>
@@ -264,7 +266,7 @@ function HistoryLine(props: {
   const { entry, onKeep } = props;
   const { wallet } = useApp();
   const theme = useTheme();
-  const out = ['sent', 'filled', 'crateSent'].includes(entry.kind);
+  const out = ['sent', 'putAside', 'filled', 'crateSent'].includes(entry.kind);
   return (
     <li className={out ? 'out' : 'in'}>
       <When time={entry.time} />
@@ -272,6 +274,12 @@ function HistoryLine(props: {
         {theme.actions[entry.kind]} {entry.other && <Who address={entry.other} />}
         {/* A memo is written by someone else and could say anything, so it stays underneath. */}
         {theme.id === 'real' && entry.memo && <small className="memo"> Memo: {entry.memo}</small>}
+        {entry.aside !== undefined && entry.asset && (
+          <small className="memo">
+            {' '}
+            {theme.words.save.aside}: {amountText(theme, entry.asset, entry.aside)}
+          </small>
+        )}
         {onKeep && (
           <button type="button" className="keep" onClick={() => onKeep(entry.other!)}>
             {theme.words.keepPerson}

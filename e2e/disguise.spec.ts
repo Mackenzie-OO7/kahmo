@@ -1,40 +1,12 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { findLeaks } from '@kahmo/disguise';
+import { checkPage, cutOff } from './check.ts';
 import { enter, FRIENDS, LIBRARY, ME, PIN, standIn } from './ledger.ts';
 
 /** Every theme in the marketplace has to pass the same checks as the two that come with the app. */
 const SCENES = ['timber', 'sea', ...LIBRARY] as const;
 const nav = (page: Page, index: number) =>
   page.getByRole('navigation').getByRole('button').nth(index).click();
-
-/** Everything a person, a screen reader or a glance at the tab could pick up. */
-async function everythingShown(page: Page): Promise<string> {
-  const seen = await page.evaluate(() => {
-    const words = [document.title, location.href];
-    for (const element of document.body.querySelectorAll('*')) {
-      for (const name of [
-        'aria-label',
-        'title',
-        'alt',
-        'placeholder',
-        'aria-description',
-        'data-name',
-        'id',
-        'name',
-      ])
-        words.push(element.getAttribute(name) ?? '');
-      if (
-        element instanceof HTMLInputElement &&
-        element.type === 'text' &&
-        !element.classList.contains('hidden-text')
-      )
-        words.push(element.value);
-    }
-    return [document.body.innerText, document.body.textContent, ...words].join('\n');
-  });
-  return seen;
-}
 
 for (const scene of SCENES) {
   test(`${scene}: nothing real shows on any page, and every page is accessible`, async ({
@@ -54,21 +26,7 @@ for (const scene of SCENES) {
     await standIn(context);
     await enter(page, scene);
 
-    const check = async (where: string) => {
-      expect
-        .soft(findLeaks(await everythingShown(page), [ME, ...FRIENDS]), `${scene} ${where} leaks`)
-        .toEqual([]);
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
-        .analyze();
-      const found = violations.map(
-        (v) =>
-          `${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} ${n.failureSummary}`).join(' | ')}`,
-      );
-      expect.soft(found, `${scene} ${where} accessibility`).toEqual([]);
-      const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-      expect.soft(wide, `${scene} ${where} scrolls sideways`).toBeLessThanOrEqual(0);
-    };
+    const check = (where: string) => checkPage(page, `${scene} ${where}`);
     await check('home');
     await page.locator('.keep').first().click();
     await check('someone was saved from the history');
@@ -159,14 +117,7 @@ for (const scene of SCENES) {
           await page.locator('.manage').click();
           for (const one of await page.locator('.stores summary').all()) await one.click();
         }
-        const out = await page.evaluate(() =>
-          [...document.querySelectorAll('button, input, select, h1, h2, b, label, p')]
-            .filter((e) => {
-              const r = e.getBoundingClientRect();
-              return r.width > 1 && (r.right > innerWidth + 1 || r.left < -1);
-            })
-            .map((e) => `${e.tagName} ${e.textContent.slice(0, 30)}`),
-        );
+        const out = await cutOff(page);
         expect.soft(out, `${scene} ${width}px page ${index}`).toEqual([]);
         expect
           .soft(

@@ -1,4 +1,5 @@
 import { fromDecimal, type Stroops } from '../lib/money.ts';
+import { isSavings } from '../savings/contracts.ts';
 import { readCrate, type Crate } from './crates.ts';
 import { NETWORK, type Asset } from './network.ts';
 import type { AccountState, Holding } from './payment.ts';
@@ -45,6 +46,8 @@ export function assetFromText(value: string): Asset {
 
 export type EntryKind =
   | 'sent'
+  | 'putAside'
+  | 'tookBack'
   | 'received'
   | 'opened'
   | 'filled'
@@ -62,6 +65,8 @@ export interface HistoryEntry {
   other: string | null;
   asset: Asset | null;
   amount: Stroops | null;
+  /** What was put aside in the same payment. */
+  aside?: Stroops;
   time: string;
   memo: string;
 }
@@ -105,7 +110,15 @@ export function readEntry(record: Json, me: string, pool: string): HistoryEntry 
     case 'invoke_host_function': {
       const changes = record['asset_balance_changes'];
       const list = Array.isArray(changes) ? changes.filter(isJson) : [];
-      const mine = list.filter((change) => change['from'] === me || change['to'] === me);
+      const all = list.filter((change) => change['from'] === me || change['to'] === me);
+      // Savings are told apart by where they go, never by size: they can be more than the payment.
+      const saved = all.filter(({ from, to }) => isSavings(from) || isSavings(to));
+      const mine = all.filter((change) => !saved.includes(change));
+      const sum = saved.reduce((total, change) => total + fromDecimal(text(change, 'amount')), 0n);
+      if (saved.length > 0 && mine.length === 0) {
+        const kind = saved[0]!['from'] === me ? 'putAside' : 'tookBack';
+        return { ...base, kind, other: null, asset: readAsset(saved[0]!), amount: sum };
+      }
       // The pool's own fee is a second, smaller transfer. The line shows the amount that was moved.
       const main = mine
         .filter((change) => typeof change['from'] === 'string' && typeof change['to'] === 'string')
@@ -113,12 +126,13 @@ export function readEntry(record: Json, me: string, pool: string): HistoryEntry 
           fromDecimal(text(a, 'amount')) < fromDecimal(text(b, 'amount')) ? 1 : -1,
         )[0];
       if (!main) return null;
-      return between(
+      const entry = between(
         text(main, 'from'),
         text(main, 'to'),
         readAsset(main),
         fromDecimal(text(main, 'amount')),
       );
+      return sum > 0n ? { ...entry, aside: sum } : entry;
     }
     case 'create_claimable_balance': {
       // The receiver sees nothing here yet, or the history would spoil what is inside.

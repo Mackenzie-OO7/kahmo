@@ -1,6 +1,6 @@
 import { spareGoods, SPARES } from './goods.ts';
 import { findLeaks } from './leaks.ts';
-import type { ActionKey, Goods, Theme } from './themes.ts';
+import type { Goods, Theme } from './themes.ts';
 
 /**
  * A theme somebody made. It is only data: short labels, colours and pictures. Every full
@@ -18,7 +18,7 @@ export interface Skin {
   colours: Colours;
   labels: Labels;
   nouns: Nouns;
-  actions: Record<ActionKey, string>;
+  actions: Record<SkinAction, string>;
   goods: Record<SkinGoods, Goods & { picture: string }>;
   more: readonly (Goods & { picture: string })[];
   kinds: readonly string[];
@@ -90,7 +90,7 @@ const NOUNS = [
 ] as const;
 export type Nouns = Record<(typeof NOUNS)[number], string>;
 
-const ACTIONS: readonly ActionKey[] = [
+const ACTIONS = [
   'sent',
   'received',
   'opened',
@@ -102,7 +102,9 @@ const ACTIONS: readonly ActionKey[] = [
   'crateOpened',
   'crateTakenBack',
   'other',
-];
+] as const;
+/** What a theme names itself. The app words anything newer. */
+export type SkinAction = (typeof ACTIONS)[number];
 
 const PICTURES = ['icon', 'trim', 'parcel', 'petAsleep', 'petAwake'] as const;
 export type PictureKey = (typeof PICTURES)[number];
@@ -373,7 +375,11 @@ export function dressUp(skin: Skin): Theme {
     goods: { xlm: plain(fuel), usdc: plain(main), eurc: plain(second), unknown: plain(unknown) },
     more: skin.more.map(plain),
     kinds: skin.kinds,
-    actions,
+    actions: {
+      ...actions,
+      putAside: 'Put by for later',
+      tookBack: 'Taken back out',
+    },
     words: {
       title,
       home: labels.home,
@@ -483,6 +489,46 @@ export function dressUp(skin: Skin): Theme {
         takenBack: 'You have it back',
         backFrom: 'You can take it back from',
       },
+      save: {
+        title: 'Put by for later',
+        about: 'What you put by here stays put until the day you need it.',
+        needs: `Only {goods} can be put by, and you have no ${room} for them yet.`,
+        goal: `${capital(room)}`,
+        none: 'Nothing is put by yet.',
+        start: 'Put something by',
+        name: 'What it is for',
+        nameHelp: 'Leave it empty and it gets a number.',
+        target: 'How many in all',
+        by: 'Ready by',
+        shut: 'Keep it shut until then',
+        shutHelp: 'Nothing comes out before that day, unless it is full.',
+        shutUntil: 'Shut until',
+        readyBy: 'Ready by',
+        full: 'This one is full.',
+        late: 'Its day has come.',
+        add: 'Add to it',
+        take: 'Take it all back',
+        back: 'You get back',
+        rule: 'Keep some back each time',
+        ruleHelp: 'Each time you send {goods}, a few more are put by.',
+        percent: 'Out of every 100 sent',
+        round: 'Round each one up to the next',
+        noRound: 'No rounding',
+        into: 'Where they go',
+        pile: 'Loose pile',
+        day: 'Day of the month the pile opens',
+        dayHelp: 'If you change it, the new day counts from next month.',
+        startRule: 'Start keeping some back',
+        changeRule: 'Change this',
+        endRule: 'Stop keeping some back',
+        takePile: 'Take from the pile',
+        opens: 'The pile opens on',
+        openNow: 'The pile is open until',
+        also: 'Put some by too',
+        alsoHelp: 'Anything sent this way carries no note.',
+        aside: 'Put by',
+        noNote: `This ${person} needs a note, so nothing is put by this time.`,
+      },
       steps: {
         getReady: 'Getting ready',
         catchUp: 'Reading the notes',
@@ -540,6 +586,14 @@ export function dressUp(skin: Skin): Theme {
       crateGone: 'That is not at the door any more.',
       crateFull: 'There is no room for that many.',
       crateRefused: 'It stayed shut. Nothing changed.',
+      savingTooMuch: 'That is more than there is room for.',
+      savingTooLate: 'Its day has passed. Take it back or start a new one.',
+      savingShut: 'That is shut until its day.',
+      savingGone: 'That is not here any more.',
+      savingMany: 'You have too many of these. Take one back first.',
+      savingTooSoon: 'Pick a later day. It needs more than one day.',
+      savingNotToday: 'The pile is not open today.',
+      savingNotEmpty: 'Empty the pile first. Then you can stop.',
       copyBad: `That is not a spare copy from this ${place}, or it is damaged. Nothing changed.`,
       unknown: 'Something broke. Nothing was sent.',
     },
