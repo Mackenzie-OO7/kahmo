@@ -351,6 +351,36 @@ describe('sending abroad', () => {
     expect(sent).toEqual([]);
   });
 
+  it('puts something aside only after it has left for certain', async () => {
+    const { wallet, helpers, names } = await sender();
+    const seen: unknown[] = [];
+    const after = (key: { publicKey(): string }) => {
+      seen.push(key.publicKey(), names(), wallet.view.book!.outbox);
+      return Promise.resolve();
+    };
+    expect(await sendAbroad(wallet, pin, agreed, helpers, after)).toEqual({ state: 'done' });
+    const both = ['approve', 'deposit_for_burn_with_hook'];
+    expect(seen).toEqual([wallet.view.book!.mainAddress, both, null]);
+  });
+
+  it.each([1, 2])('puts nothing aside when step %i is refused', async (step) => {
+    let calls = 0;
+    const { wallet, helpers } = await sender({
+      horizon: {
+        submit: () =>
+          Promise.resolve(
+            ++calls === step ? { state: 'refused', code: 'tx_failed' } : { state: 'done' },
+          ),
+      },
+    });
+    let ran = false;
+    const after = () => Promise.resolve((ran = true));
+    expect(await sendAbroad(wallet, pin, agreed, helpers, after)).toMatchObject({
+      state: 'failed',
+    });
+    expect([calls, ran]).toEqual([step, false]);
+  });
+
   it('hands nothing over when the first step fails', async () => {
     const { wallet, helpers, names } = await sender({
       horizon: { submit: () => Promise.resolve({ state: 'refused', code: 'tx_bad_seq' }) },

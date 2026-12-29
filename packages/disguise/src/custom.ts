@@ -542,6 +542,8 @@ export function dressUp(skin: Skin): Theme {
         alsoHelp: 'Anything sent this way carries no note.',
         aside: 'Put by',
         noNote: `This ${person} needs a note, so nothing is put by this time.`,
+        still: 'Now some is put by.',
+        missed: 'It went out, but nothing was put by this time.',
       },
       steps: {
         getReady: 'Getting ready',

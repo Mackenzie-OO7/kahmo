@@ -1,5 +1,6 @@
 import {
   Account,
+  Keypair,
   Operation,
   TransactionBuilder,
   type Transaction,
@@ -21,7 +22,7 @@ import type { AccountState } from '../src/stellar/payment.ts';
 import real from './fixtures/savings-transactions.json' with { type: 'json' };
 import { makeWallet, memoryDisk, PIN, POOL } from './helpers.ts';
 
-const { goal, rule } = real;
+const { goal, rule, later } = real;
 const other = rule.me;
 const pin = { pin: PIN };
 const settings = { percentBps: 1000, roundUp: ONE, goalId: null, day: rule.day };
@@ -54,6 +55,13 @@ const openPile = { act: 'openPile', me: rule.me, amount: 8_750_000n } as const;
 const endRule = { act: 'endRule', me: rule.me } as const;
 
 const open = (xdr: string) => TransactionBuilder.fromXDR(xdr, NETWORK.passphrase) as Transaction;
+/** Saved for a payment that went to another chain a moment before. */
+const saveFor = {
+  act: 'saveFor',
+  me: open(later.toPile).source,
+  amount: 2n * ONE,
+  most: ONE / 5n,
+} as const;
 const op = (xdr: string) => open(xdr).operations[0] as Operation.InvokeHostFunction;
 
 /** The same call, signed for by someone else or with pieces swapped. */
@@ -91,6 +99,8 @@ describe('what the savings library may have signed', () => {
     ['changing that', rule.changeRule, changeRule],
     ['a payment that saves into the pile', rule.payToPile, pay],
     ['a payment that saves into a goal', rule.payToGoal, pay],
+    ['saving for a payment that already left', later.toPile, saveFor],
+    ['the same into a goal', later.toGoal, saveFor],
     ['taking from the pile', rule.openPile, openPile],
     ['stopping', rule.endRule, endRule],
   ])('lets %s through when it was agreed to', (_name, xdr, allowed) => {
@@ -119,6 +129,10 @@ describe('what the savings library may have signed', () => {
     ['a payment of another amount', rule.payToPile, { ...pay, amount: 12_499_999n }],
     ['saving more than was shown', rule.payToPile, { ...pay, most: 8_749_999n }],
     ['saving more than was shown, into a goal', rule.payToGoal, { ...pay, most: 8_749_999n }],
+    ['saving for another amount', later.toPile, { ...saveFor, amount: 2n * ONE - 1n }],
+    ['saving more than was shown afterwards', later.toPile, { ...saveFor, most: ONE / 5n - 1n }],
+    ['the same, into a goal', later.toGoal, { ...saveFor, most: ONE / 5n - 1n }],
+    ['paying someone when only saving was agreed to', rule.payToPile, { ...pay, act: 'saveFor' }],
     ['taking out another amount', rule.openPile, { ...openPile, amount: 1n }],
     ['stopping for someone else', rule.endRule, { ...endRule, me: goal.me }],
   ])('refuses %s', (_name, xdr, allowed) => {
@@ -146,6 +160,36 @@ describe('what the savings library may have signed', () => {
       .build()
       .toXDR();
     expect(() => checkSaving(sneaky, addTo)).toThrow('permits another transfer');
+  });
+
+  it('refuses to pay anyone while saving for a payment that already left', () => {
+    // The right call, with a permission that would also move money to a stranger.
+    const sneaky = rebuilt(later.toPile, { auth: rule.payToPile });
+    expect(() => checkSaving(sneaky, saveFor)).toThrow(NotAllowed);
+    const away = op(later.toPile)
+      .auth!.map((entry) => JSON.stringify(entry))
+      .join('');
+    expect(away).toContain(SPEND_SAVE);
+    const astray = JSON.parse(
+      JSON.stringify(op(later.toPile).auth![0]).replace(
+        new RegExp(`("address":")${SPEND_SAVE}(?="},{"i128")`),
+        `$1${rule.to}`,
+      ),
+    ) as never;
+    const tx = new TransactionBuilder(new Account(saveFor.me, '1'), {
+      fee: '100',
+      networkPassphrase: NETWORK.passphrase,
+      timebounds: { minTime: 0, maxTime: 1_900_000_000 },
+    })
+      .addOperation(
+        Operation.invokeHostFunction({
+          func: op(later.toPile).func,
+          auth: [SorobanAuthorizationEntry.fromJson(astray)],
+        }),
+      )
+      .build()
+      .toXDR();
+    expect(() => checkSaving(tx, saveFor)).toThrow('permits another transfer');
   });
 
   it('refuses a high fee, and one that never ends', () => {
@@ -235,6 +279,7 @@ async function saver(
     },
     rule: {
       enrollment: () => Promise.reject(new LibraryError('CONTRACT_ERROR', 'EnrollmentNotFound')),
+      saveForSpend: () => asked(rebuilt(later.toPile, { swap: [saveFor.me, me] })),
     },
   } as unknown as Kit;
   const savings = new Savings(wallet, () =>
@@ -352,6 +397,60 @@ describe('putting money aside', () => {
     });
     expect(await savings.addTo(pin, mine, 3n * ONE)).toMatchObject({ state: 'failed' });
     expect(wallet.view.book!.outbox).toBeNull();
+  });
+
+  describe('for a payment that already left', () => {
+    const wish = { amount: saveFor.amount, aside: saveFor.most };
+    /** What the wallet does while its key is still open for the payment. */
+    const after = ({ wallet, savings }: Awaited<ReturnType<typeof saver>>) =>
+      wallet.signWithMain(pin, (key) => savings.saveFor(key, wish));
+
+    it('signs with the key that is open and asks for no code', async () => {
+      const signed: string[] = [];
+      const all = await saver(async (sign, xdr) => signed.push((await sign(xdr)).signedTxXdr));
+      expect(await after(all)).toBe('done');
+      expect(signed).toHaveLength(1);
+      const [signature] = open(signed[0]!).signatures;
+      const me = Keypair.fromPublicKey(all.wallet.view.book!.mainAddress);
+      expect(me.verify(open(signed[0]!).hash(), signature!.signature)).toBe(true);
+      expect(all.wallet.view.book!.outbox).toBeNull();
+    });
+
+    it('tries again when it is certain that nothing was put aside', async () => {
+      let tries = 0;
+      const all = await saver(async (sign, xdr) => {
+        tries++;
+        if (tries === 1) throw new LibraryError('NETWORK');
+        await sign(xdr);
+        if (tries === 2) throw new LibraryError('TRANSACTION_FAILED');
+      });
+      expect(await after(all)).toBe('done');
+      expect(tries).toBe(3);
+    }, 20_000);
+
+    it('gives up quietly, and never throws at a payment that is fine', async () => {
+      let tries = 0;
+      const all = await saver(() => {
+        tries++;
+        return Promise.reject(new LibraryError('CONTRACT_ERROR', 'DeadlinePassed'));
+      });
+      expect(await after(all)).toBe('missed');
+      expect(tries).toBe(3);
+      expect(all.wallet.view.book!.outbox).toBeNull();
+    }, 20_000);
+
+    it('is never sent twice when nobody knows how it went', async () => {
+      let tries = 0;
+      const all = await saver(async (sign, xdr) => {
+        tries++;
+        await sign(xdr);
+        throw new LibraryError('PENDING');
+      });
+      all.wallet.resume = () => Promise.resolve({ state: 'waiting' });
+      expect(await after(all)).toBe('waiting');
+      expect(tries).toBe(1);
+      expect(all.wallet.view.book!.outbox?.kind).toBe('savings');
+    });
   });
 
   it('forgets everything when the wallet locks, late answers included', async () => {

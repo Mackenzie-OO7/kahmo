@@ -265,6 +265,9 @@ export interface Words {
     alsoHelp: string;
     aside: string;
     noNote: string;
+    /** After something went to another chain. */
+    still: string;
+    missed: string;
   };
   /** Steps of a private payment, in order. */
   steps: { getReady: string; catchUp: string; prove: string; sign: string; submit: string };
@@ -491,6 +494,8 @@ export const timber: Theme = {
       alsoHelp: 'A load that does this carries no note.',
       aside: 'Into the shed',
       noNote: 'This customer needs a note, so nothing goes in the shed this time.',
+      still: 'Now some goes in the shed.',
+      missed: 'The load went out, but nothing went in the shed this time.',
     },
     steps: {
       getReady: 'Warming up the van',
@@ -769,6 +774,8 @@ export const sea: Theme = {
       alsoHelp: 'Anything sent this way carries no log note.',
       aside: 'To the farm',
       noNote: 'This creature needs a log note, so nothing goes to the farm this time.',
+      still: 'Now a few go to the farm.',
+      missed: 'It drifted off, but nothing went to the farm this time.',
     },
     steps: {
       getReady: 'Checking the net',

@@ -1,4 +1,5 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
+import type { Keypair } from '@stellar/stellar-sdk/base';
 import type { ProblemKey } from '@kahmo/disguise';
 import { ONE, parseAmount, type Stroops } from '../lib/money.ts';
 import { USDC } from '../savings/contracts.ts';
@@ -40,7 +41,7 @@ interface Draft {
   shipping?: Stroops;
   /** Set when it goes in a crate, for the receiver to scratch open. */
   crate: { needsRoom: boolean } | null;
-  /** What is put aside in the same transaction. Null when nothing is. */
+  /** What is put aside with it. Null when nothing is. */
   aside?: Stroops | null;
 }
 
@@ -49,6 +50,9 @@ type Stage =
   | { at: 'read'; draft: Draft }
   | { at: 'going'; draft: Draft }
   | { at: 'end'; draft: Draft; problem: ProblemKey | null };
+
+/** How putting something aside after a payment abroad is going. */
+type Aside = 'going' | 'done' | 'missed' | 'waiting' | null;
 
 const FIELD_OF: Partial<Record<PaymentProblem | ProblemKey, 'to' | 'memo'>> = {
   self: 'to',
@@ -88,6 +92,7 @@ export function Send({
   const [sealed, setSealed] = useState(false);
   const [saves, setSaves] = useState(true);
   const [errors, setErrors] = useState<{ to?: string; amount?: string; memo?: string }>({});
+  const [later, setLater] = useState<Aside>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
@@ -107,7 +112,8 @@ export function Send({
         : pocketView.most;
   const seen = way !== 'payPrivately';
   // Only for someone who asked for it, and only with the goods it works with.
-  const maySave = way === 'send' && !sealed && rule !== null && assetId(asset) === assetId(USDC);
+  const maySave =
+    way === 'send' && (far || !sealed) && rule !== null && assetId(asset) === assetId(USDC);
   const saving = maySave && saves;
 
   const review = async (event: SubmitEvent) => {
@@ -138,7 +144,11 @@ export function Send({
           return null;
         });
         if (shipping === null) return;
-        const draft = { to, asset, amount: amount.value, memo: '', fee: TRIP_FEE, crate: null };
+        const extra = saving ? await savings.aside(amount.value, shipping) : 0n;
+        const aside = extra > 0n ? extra : null;
+        const fee = TRIP_FEE + (aside ? mostFee('saveFor') : 0n);
+        if (spendable(view.account!, XLM, 0n) < fee) return showProblem('noFeeMoney');
+        const draft = { to, asset, amount: amount.value, memo: '', fee, crate: null, aside };
         return setStage({ at: 'read', draft: { ...draft, shipping } });
       }
       let fee = pocketView.fee;
@@ -330,6 +340,7 @@ export function Send({
         draft={draft}
         needsPerson={needsPerson}
         onBack={() => setStage({ at: 'write' })}
+        onLater={setLater}
         onGo={(run) => {
           setStage({ at: 'going', draft });
           run.then(
@@ -345,6 +356,8 @@ export function Send({
     );
 
   const problem = stage.at === 'end' ? stage.problem : null;
+  // Abroad, something is only put aside once the payment has left for certain.
+  const nothingAside = later === 'missed' || (problem !== null && draft.shipping !== undefined);
   return (
     <section className={`slip ${way} ${stage.at} ${problem ?? 'fine'}`}>
       <Heading>
@@ -359,7 +372,7 @@ export function Send({
                 : words.done}
       </Heading>
       <Journey state={stage.at === 'going' ? 'going' : problem ? 'stopped' : 'arrived'} />
-      <Summary way={way} draft={draft} />
+      <Summary way={way} draft={nothingAside ? { ...draft, aside: null } : draft} />
       <Say>
         {stage.at === 'going'
           ? pocketView.step
@@ -370,7 +383,10 @@ export function Send({
             : ''}
       </Say>
       {stage.at === 'end' && !problem && draft.shipping !== undefined && <Trip />}
-      {stage.at === 'end' && (
+      {later && later !== 'done' && (
+        <Say>{later === 'missed' ? words.save.missed : words.save.still}</Say>
+      )}
+      {stage.at === 'end' && later !== 'going' && (
         <div className="buttons">
           <button className="main" type="button" onClick={onBack}>
             Done
@@ -446,9 +462,10 @@ function Review(props: {
   needsPerson: boolean;
   onBack: () => void;
   onGo: (run: Promise<ProblemKey | null>) => void;
+  onLater: (state: Aside) => void;
   note: string | null;
 }) {
-  const { way, draft, needsPerson, onBack, onGo, note } = props;
+  const { way, draft, needsPerson, onBack, onGo, onLater, note } = props;
   const { wallet, pocket, savings, askToPeek } = useApp();
   const view = useView();
   const theme = useTheme();
@@ -477,9 +494,23 @@ function Review(props: {
           onAnswer={async (how) => {
             // Checked here first, so a wrong code never leaves this page.
             if ('pin' in how) await wallet.confirm(how);
-            const { to, amount, shipping } = draft;
+            const { to, amount, shipping, aside } = draft;
             if (shipping !== undefined)
-              return onGo(sendAbroad(wallet, how, { to, amount, shipping }).then(settledProblem));
+              return onGo(
+                new Promise((left, stopped) => {
+                  // The page says it has left before anything is put aside.
+                  const save = async (key: Keypair) => {
+                    onLater('going');
+                    left(null);
+                    onLater(await savings.saveFor(key, { amount, aside: aside! }));
+                  };
+                  const trip = { to, amount, shipping };
+                  sendAbroad(wallet, how, trip, undefined, aside ? save : undefined).then(
+                    (settled) => left(settledProblem(settled)),
+                    stopped,
+                  );
+                }),
+              );
             const run =
               way === 'send'
                 ? (draft.crate

@@ -1,4 +1,5 @@
 import { findLeaks, tidyName, type ProblemKey } from '@kahmo/disguise';
+import type { Keypair } from '@stellar/stellar-sdk/base';
 import { toDecimal, type Stroops } from '../lib/money.ts';
 import { findPerson, type Book } from '../state/book.ts';
 import { CannotPay, type How, type Wallet } from '../state/wallet.ts';
@@ -246,9 +247,10 @@ export class Savings {
   /**
    * Lets the library build and send one transaction. It is checked against `allowed`, signed and
    * saved in between, so a crash or a lost answer is settled the same way as any payment.
+   * `how` is a key when it is already open for a payment that this belongs to.
    */
   async #do<T>(
-    how: How,
+    how: How | Keypair,
     allowed: AllowedSaving,
     amount: Stroops,
     ask: (kit: Kit) => Promise<{ result: T }>,
@@ -261,7 +263,8 @@ export class Savings {
         // One request, one signature.
         this.#sign = null;
         const tx = checkSaving(xdr, allowed);
-        await wallet.signWithMain(how, (key) => tx.sign(key));
+        if ('publicKey' in how) tx.sign(how);
+        else await wallet.signWithMain(how, (key) => tx.sign(key));
         const toAddress = allowed.act === 'payAndSave' ? allowed.to : '';
         const about = { toAddress, asset: assetId(USDC), amount: toDecimal(amount) };
         await wallet.keepSigned(outgoing(tx, { ...about, kind: 'savings' }));
@@ -397,12 +400,12 @@ export class Savings {
     return (await this.#do(how, allowed, amount, ({ rule }) => rule.withdraw(amount))).settled;
   }
 
-  /** How much a payment would put aside, with what is left after it. */
-  async aside(amount: Stroops): Promise<Stroops> {
+  /** How much a payment would put aside, with what is left after it and its `shipping`. */
+  async aside(amount: Stroops, shipping: Stroops = 0n): Promise<Stroops> {
     try {
       const { capped } = await (await this.#open()).rule.previewSkim(amount);
       const { account } = this.wallet.view;
-      const left = (account ? spendable(account, USDC, 0n) : 0n) - amount;
+      const left = (account ? spendable(account, USDC, 0n) : 0n) - amount - shipping;
       return left <= 0n ? 0n : capped < left ? capped : left;
     } catch (error) {
       throw unwrapped(error);
@@ -428,5 +431,32 @@ export class Savings {
     };
     return (await this.#do(how, allowed, amount, ({ rule }) => rule.payAndSave(toAddress, amount)))
       .settled;
+  }
+  /**
+   * Puts something aside for a payment that already went out another way. The payment stands
+   * whatever happens here, so this never throws. It only says how it went. It is tried again
+   * only when it is certain that nothing was put aside, because the library may not have heard
+   * of the payment yet.
+   */
+  async saveFor(
+    key: Keypair,
+    { amount, aside }: { amount: Stroops; aside: Stroops },
+  ): Promise<'done' | 'missed' | 'waiting'> {
+    for (const wait of [2000, 4000, 0]) {
+      try {
+        await this.#ready(0n, 'saveFor');
+        const allowed: AllowedSaving = { act: 'saveFor', me: this.#me, amount, most: aside };
+        const { settled } = await this.#do(key, allowed, aside, ({ rule }) =>
+          rule.saveForSpend(amount),
+        );
+        if (settled.state === 'done' || settled.state === 'waiting') return settled.state;
+      } catch {
+        if (this.wallet.view.book?.outbox) return 'waiting';
+        // Locked meanwhile.
+        if (!this.wallet.view.book) return 'missed';
+      }
+      await new Promise((go) => setTimeout(go, wait));
+    }
+    return 'missed';
   }
 }

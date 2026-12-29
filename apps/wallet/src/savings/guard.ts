@@ -23,6 +23,8 @@ export type AllowedSaving = { me: string } & (
   | { act: 'endRule' }
   | { act: 'openPile'; amount: Stroops }
   | { act: 'payAndSave'; to: string; amount: Stroops; most: Stroops }
+  /** For a payment that went out another way. It pays nobody. */
+  | { act: 'saveFor'; amount: Stroops; most: Stroops }
 );
 
 /** The most Stellar may take. Writing a new goal or rule costs about half an XLM on testnet. */
@@ -86,6 +88,8 @@ function expected(allowed: AllowedSaving): [contract: string, name: string, args
       return [SPEND_SAVE, 'withdraw', [...both, i128(allowed.amount)]];
     case 'payAndSave':
       return [SPEND_SAVE, 'pay_and_save', [...both, address(allowed.to), i128(allowed.amount)]];
+    case 'saveFor':
+      return [SPEND_SAVE, 'save_for_spend', [...both, i128(allowed.amount)]];
   }
 }
 
@@ -141,12 +145,13 @@ export function checkSaving(xdr: string, allowed: AllowedSaving): Transaction {
       moved.length === 1 && moved[0]!.to === GOALS && moved[0]!.amount === allowed.amount,
       'permits another transfer',
     );
-  } else if (allowed.act === 'payAndSave') {
-    const paid = moved.filter(({ to }) => to === allowed.to);
+  } else if (allowed.act === 'payAndSave' || allowed.act === 'saveFor') {
+    const pays = allowed.act === 'payAndSave';
+    const paid = pays ? moved.filter(({ to }) => to === allowed.to) : [];
     const saved = moved.filter(({ to }) => to === GOALS || to === SPEND_SAVE);
     need(
-      paid.length === 1 &&
-        paid[0]!.amount === allowed.amount &&
+      paid.length === (pays ? 1 : 0) &&
+        paid.every(({ amount }) => amount === allowed.amount) &&
         paid.length + saved.length === moved.length,
       'permits another transfer',
     );

@@ -178,7 +178,7 @@ export const real: Theme = {
       take: 'Take it all out',
       back: 'You get back',
       rule: 'Save with each payment',
-      ruleHelp: 'Each time you send {goods}, some more goes into savings in the same transaction.',
+      ruleHelp: 'Each time you send {goods}, some more goes into savings.',
       percent: 'Percent of each payment',
       round: 'Round each payment up to the next',
       noRound: 'No rounding',
@@ -196,6 +196,8 @@ export const real: Theme = {
       alsoHelp: 'A payment that saves can not carry a memo.',
       aside: 'Into savings',
       noNote: 'The receiver needs a memo, so this payment can not save as well.',
+      still: 'Now some goes into savings.',
+      missed: 'The payment went through, but nothing was saved this time.',
     },
     steps: {
       getReady: 'Getting the pocket ready',

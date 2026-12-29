@@ -1,3 +1,4 @@
+import type { Keypair } from '@stellar/stellar-sdk/base';
 import { toDecimal, type Stroops } from '../lib/money.ts';
 import { findPerson, type Book, type Trip } from '../state/book.ts';
 import { CannotPay, type How, type Wallet } from '../state/wallet.ts';
@@ -52,12 +53,14 @@ export async function planAbroad(
 /**
  * Sends USDC to another chain. The first transaction lets Circle's contract take exactly this
  * much, and the second one hands it over. `agreed` is what the user confirmed on screen.
+ * `after` runs once it has left for certain, while the key is still open.
  */
 export async function sendAbroad(
   wallet: Wallet,
   how: How,
   agreed: { to: string; amount: Stroops; shipping: Stroops },
   helpers = HELPERS,
+  after?: (key: Keypair) => Promise<unknown>,
 ): Promise<Settled> {
   const { to: id, amount, shipping } = agreed;
   const to = readAbroad(id);
@@ -77,7 +80,7 @@ export async function sendAbroad(
     kind: 'abroad' as const,
   };
   const builder = await helpers.open();
-  // One code for both. The key is only open while they are on their way.
+  // One code for everything. The key is only open while it is on its way.
   return wallet.signWithMain(how, async (key) => {
     const sign = async (allowed: AllowedTrip): Promise<Outgoing> => {
       const [from, { time }] = await Promise.all([horizon.account(me), horizon.now()]);
@@ -97,7 +100,9 @@ export async function sendAbroad(
       outbox,
       trips: [trip, ...(book.trips ?? [])].slice(0, MOST_TRIPS),
     }));
-    return wallet.sendSigned(outbox);
+    const settled = await wallet.sendSigned(outbox);
+    if (settled.state === 'done') await after?.(key);
+    return settled;
   });
 }
 

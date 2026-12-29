@@ -5,7 +5,9 @@ import { GOES_ABROAD } from '../../src/abroad/contracts.ts';
 import { checkTrips, planAbroad, sendAbroad } from '../../src/abroad/send.ts';
 import { newPhrase } from '../../src/keys/derive.ts';
 import { ONE } from '../../src/lib/money.ts';
+import { Savings } from '../../src/savings/savings.ts';
 import type { Wallet } from '../../src/state/wallet.ts';
+import type { Outgoing } from '../../src/stellar/outbox.ts';
 import { createHorizon } from '../../src/stellar/horizon.ts';
 import { NETWORK, XLM } from '../../src/stellar/network.ts';
 import { holdingOf, toSdk } from '../../src/stellar/payment.ts';
@@ -110,6 +112,58 @@ const OTHERS = [
 
 /** Real USDC from Stellar's testnet to other testnets, with throwaway wallets. */
 describe('sending abroad on testnet', () => {
+  it.concurrent(
+    'puts something aside after it left, into the pile and into a goal',
+    async ({ expect, annotate }) => {
+      const wallet = await sender(expect, '8');
+      const { id } = await receiver(wallet, 6);
+      const savings = new Savings(wallet);
+      await savings.refresh();
+      const rule = { percentBps: 1000, roundUp: null, goalId: null, day: 5 };
+      expect(await savings.setRule(pin, rule)).toEqual(done);
+      const signed: Outgoing[] = [];
+      const keep = wallet.keepSigned.bind(wallet);
+      wallet.keepSigned = (item) => {
+        signed.push(item);
+        return keep(item);
+      };
+      const amount = 2n * ONE;
+      const send = async () => {
+        await Promise.all([wallet.refresh(), savings.refresh()]);
+        const before = held(wallet)!;
+        const shipping = await planAbroad(wallet, id, amount);
+        const aside = await savings.aside(amount, shipping);
+        expect(aside).toBe(ONE / 5n);
+        const went: string[] = [];
+        const trip = { to: id, amount, shipping };
+        const settled = await sendAbroad(wallet, pin, trip, undefined, async (key) => {
+          went.push(await savings.saveFor(key, { amount, aside }));
+        });
+        expect([settled, went]).toEqual([done, ['done']]);
+        await Promise.all([wallet.refresh(), savings.refresh()]);
+        expect(held(wallet)).toBe(before - amount - shipping - aside);
+        expect(wallet.view.history.slice(0, 2)).toMatchObject([
+          { kind: 'putAside', amount: aside },
+          { abroad: true, amount: amount + shipping },
+        ]);
+      };
+      await send();
+      expect(savings.view.rule!.pile).toBe(ONE / 5n);
+
+      const by = Date.now() + 5 * 86_400_000;
+      const wish = { name: '', target: 5n * ONE, by, shut: false };
+      expect(await savings.startGoal(pin, wish)).toEqual(done);
+      await savings.refresh();
+      const goalId = savings.view.goals![0]!.id;
+      expect(await savings.setRule(pin, { ...rule, goalId })).toEqual(done);
+      await send();
+      expect(savings.view.goals![0]).toMatchObject({ id: goalId, saved: ONE / 5n });
+      for (const { hash, xdr } of signed.filter(({ kind }) => kind === 'savings'))
+        await annotate(`${hash} ${xdr}`);
+    },
+    420_000,
+  );
+
   it.concurrent(
     'gets exactly what was typed to someone on Base',
     async ({ expect }) => {

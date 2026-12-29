@@ -21,6 +21,7 @@ export interface Kit {
     | 'close'
     | 'withdraw'
     | 'payAndSave'
+    | 'saveForSpend'
     | 'previewSkim'
     | 'nextWindow'
   >;
