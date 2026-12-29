@@ -1,6 +1,7 @@
 import { fromDecimal, type Stroops } from '../lib/money.ts';
 import { readCrate, type Crate } from './crates.ts';
 import { NETWORK, type Asset } from './network.ts';
+import { MINTER } from '../abroad/contracts.ts';
 import type { AccountState, Holding } from './payment.ts';
 
 /** The network could not be reached, or gave an answer that can't be trusted. */
@@ -60,6 +61,8 @@ export interface HistoryEntry {
   kind: EntryKind;
   /** The other account or contract. Null when it is the pool or not known. */
   other: string | null;
+  /** It left for another chain. Only this wallet's own notes say who it was for. */
+  abroad?: true;
   asset: Asset | null;
   amount: Stroops | null;
   time: string;
@@ -80,6 +83,7 @@ export function readEntry(record: Json, me: string, pool: string): HistoryEntry 
     const mine = from === me;
     if (to === pool || from === pool)
       return { ...base, kind: mine ? 'filled' : 'takenOut', other: null, asset, amount };
+    if (to === MINTER) return { ...base, kind: 'sent', other: null, abroad: true, asset, amount };
     return { ...base, kind: mine ? 'sent' : 'received', other: mine ? to : from, asset, amount };
   };
   switch (record['type']) {

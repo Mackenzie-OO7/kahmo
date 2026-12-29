@@ -1,5 +1,6 @@
 import { StrKey } from '@stellar/stellar-sdk/base';
 import { tidyGoodsName, tidyName } from '@kahmo/disguise';
+import { isAbroad } from '../abroad/chains.ts';
 import { notesKey, seal, unseal, type Sealed } from '../keys/vault.ts';
 import { fromBase64, fromUtf8, utf8 } from '../lib/bytes.ts';
 import { assetId, parseToken, XLM } from '../stellar/network.ts';
@@ -34,7 +35,7 @@ export const LARGEST_FILE = 4_000_000;
 const STEP = 4096;
 
 const goodPerson = (person: Person): boolean =>
-  StrKey.isValidEd25519PublicKey(person.address) &&
+  (StrKey.isValidEd25519PublicKey(person.address) || isAbroad(person.address)) &&
   tidyName(person.name) === person.name &&
   typeof person.typed === 'boolean' &&
   typeof person.checked === 'boolean';

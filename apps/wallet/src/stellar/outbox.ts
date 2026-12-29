@@ -1,3 +1,4 @@
+import type { Transaction } from '@stellar/stellar-sdk/base';
 import type { Horizon } from './horizon.ts';
 
 /**
@@ -13,8 +14,19 @@ export interface Outgoing {
   asset: string;
   amount: string;
   /** What the user was doing, so the app can say so after a restart. */
-  kind: 'payment' | 'shelf' | 'crate' | 'open';
+  kind: 'payment' | 'shelf' | 'crate' | 'open' | 'savings' | 'abroad';
 }
+
+/** What to keep of a signed transaction, and what it was for. */
+export const outgoing = (
+  tx: Transaction,
+  about: Pick<Outgoing, 'toAddress' | 'asset' | 'amount' | 'kind'>,
+): Outgoing => ({
+  ...about,
+  hash: Array.from(tx.hash(), (byte) => byte.toString(16).padStart(2, '0')).join(''),
+  xdr: tx.toXDR(),
+  expires: Number(tx.timeBounds!.maxTime),
+});
 
 export type Settled =
   | { state: 'done' }

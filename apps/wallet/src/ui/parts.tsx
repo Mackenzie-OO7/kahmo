@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } from 'react';
+import { readAbroad } from '../abroad/chains.ts';
 import { showAmount, type Stroops } from '../lib/money.ts';
 import type { How } from '../state/wallet.ts';
 import type { Asset } from '../stellar/network.ts';
@@ -10,8 +11,12 @@ export function amountText(theme: Look, asset: Asset, amount: Stroops): string {
   return `${showAmount(amount)} ${amount === 10_000_000n ? goods.one : goods.many}`;
 }
 
-export const shortAddress = (address: string): string =>
-  `${address.slice(0, 6)}…${address.slice(-6)}`;
+export function shortAddress(id: string): string {
+  const abroad = readAbroad(id);
+  const address = abroad?.address ?? id;
+  const short = `${address.slice(0, 6)}…${address.slice(-6)}`;
+  return abroad ? `${short} on ${abroad.chain.name}` : short;
+}
 
 /** The codename, with the real address after it while someone looks underneath. */
 export function Who({ address }: { address: string }) {
@@ -27,9 +32,12 @@ export function Who({ address }: { address: string }) {
 }
 
 /** A full address in groups of four, so it can be compared by eye or read aloud. */
-export function FullAddress({ address }: { address: string }) {
+export function FullAddress({ address: id }: { address: string }) {
+  const abroad = readAbroad(id);
+  const address = abroad?.address ?? id;
   return (
     <p className="address" translate="no">
+      {abroad && <b>{abroad.chain.name}: </b>}
       {address.match(/.{1,4}/g)?.map((part, index) => (
         <span key={index}>{part} </span>
       ))}

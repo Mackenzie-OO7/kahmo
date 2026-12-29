@@ -21,6 +21,7 @@ export type ActionKey =
   | 'crateSent'
   | 'crateOpened'
   | 'crateTakenBack'
+  | 'sentAbroad'
   | 'other';
 
 /** Every reason something can go wrong, so no screen has to fall back on wallet words. */
@@ -51,6 +52,8 @@ export type ProblemKey =
   | 'addressSecret'
   | 'addressContract'
   | 'addressShared'
+  | 'abroadDecimals'
+  | 'abroadPrice'
   | 'nameBad'
   | 'nameTaken'
   | 'notRegistered'
@@ -168,6 +171,20 @@ export interface Words {
     /** `{goods}` becomes the token's name. */
     held: string;
   };
+  /** Sending to someone on another chain. */
+  abroad: {
+    where: string;
+    whereHelp: string;
+    choose: string;
+    /** What the delivery costs. */
+    shipping: string;
+    extra: string;
+    left: string;
+    going: string;
+    there: string;
+    /** It failed, or there has been no word for too long. */
+    stuck: string;
+  };
   /** A payment the receiver opens by scratching. */
   crate: {
     seal: string;
@@ -243,6 +260,7 @@ export const timber: Theme = {
     takenOut: 'Unloaded from the van',
     paidPrivately: 'Van run to',
     receivedPrivately: 'Van came back with a load',
+    sentAbroad: 'Shipped to',
     other: 'Yard work',
   },
   words: {
@@ -339,6 +357,19 @@ export const timber: Theme = {
       names: 'The dog has your notebook. Some names in it have no spare copy.',
       held: 'The dog is growling at the {goods}. The supplier is holding them back.',
     },
+    abroad: {
+      where: 'Where they are',
+      whereHelp: 'Look underneath to see which place is which.',
+      choose: 'Pick where they are.',
+      shipping: 'Shipping',
+      extra: 'Shipping is added on top.',
+      left: 'It has left the yard',
+      going:
+        'A carrier is taking it the rest of the way. That can take a few minutes. Do not send it again.',
+      there: 'It has arrived.',
+      stuck:
+        'The carrier is held up. It is not lost, so do not send it again. Look underneath to see what to do.',
+    },
     crate: {
       seal: 'Seal it in a crate',
       sealHelp:
@@ -399,6 +430,8 @@ export const timber: Theme = {
     addressSecret: 'That was a secret, not a yard number. It has been cleared. Never share it.',
     addressContract: 'That number belongs to a machine, not a yard.',
     addressShared: 'That is a shared yard number. Ask for the plain one and a note for the driver.',
+    abroadDecimals: 'Too many digits after the point. Six is the most for this customer.',
+    abroadPrice: 'Shipping went up while you were reading. Read it back again.',
     nameBad: 'Use up to 28 letters, numbers and spaces.',
     nameTaken: 'Another customer already has that name.',
     notRegistered: 'This customer has no covered bay.',
@@ -456,6 +489,7 @@ export const sea: Theme = {
     takenOut: 'Let out of the net',
     paidPrivately: 'Night drift to',
     receivedPrivately: 'Drifted in after dark',
+    sentAbroad: 'Sent on the current to',
     other: 'Survey work',
   },
   words: {
@@ -551,6 +585,19 @@ export const sea: Theme = {
       names: 'The turtle has your log. Some names in it have no spare copy.',
       held: 'The turtle will not leave the {goods} alone. Whoever grew them is holding them back.',
     },
+    abroad: {
+      where: 'Which waters they are in',
+      whereHelp: 'Look underneath to see which is which.',
+      choose: 'Pick which waters they are in.',
+      shipping: 'Further drift',
+      extra: 'The further drift is added on top.',
+      left: 'It has gone with the current',
+      going:
+        'The current is taking it the rest of the way. That can take a few minutes. Do not send it again.',
+      there: 'It has washed up where it should.',
+      stuck:
+        'It is caught on a reef. It is not lost, so do not send it again. Look underneath to see what to do.',
+    },
     crate: {
       seal: 'Close it in a clam',
       sealHelp:
@@ -611,6 +658,8 @@ export const sea: Theme = {
     addressSecret: 'That was a secret, not a chart mark. It has been cleared. Never share it.',
     addressContract: 'That mark belongs to a machine, not a creature.',
     addressShared: 'That is a shared chart mark. Ask for the plain one and a log note.',
+    abroadDecimals: 'Too many digits after the point. Six is the most for this creature.',
+    abroadPrice: 'The further drift takes more than it did a moment ago. Read it back again.',
     nameBad: 'Use up to 28 letters, numbers and spaces.',
     nameTaken: 'Another creature already has that name.',
     notRegistered: 'This creature does not come out at night.',

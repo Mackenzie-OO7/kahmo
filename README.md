@@ -20,6 +20,7 @@ Privacy is not just for transactions, it's for usage too. A zero-knowledge payme
 - **Marketplace.** Save more skins, pick one under **My themes**, or open one you made yourself. Your own stays on your device. A skin is only words, colours and pictures, so it can't run code or reword a warning.
 - **Look underneath.** Your PIN, fingerprint or face shows the real amounts and addresses for a time you choose. Then they are covered again.
 - **A standard account.** A `G...` address with a 24-word recovery phrase, holding XLM, USDC, EURC or any other token with a Stellar issuer.
+- **USDC to other chains.** Save someone's address on Base, Ethereum, Arbitrum, OP, Polygon, Avalanche or Arc, and pay them like anyone else. In the skin, each chain is a town. Circle's [CCTP](https://developers.circle.com/cctp) burns the USDC on Stellar and mints it there. The fee is shown first and added on top, so they get at least the amount you typed.
 - **Private pocket.** Payments from it hide the receiver and the amount on the ledger, using a zero-knowledge proof made in your browser. It is built on [Stellar Private Payments](https://github.com/NethermindEth/stellar-private-payments), whose contracts check proofs with the functions added in Protocol 25 ([CAP-74](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0074.md), [CAP-75](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0075.md)).
 - **Scratch cards (claimable balances).** Send money sealed in a crate or a clam. The receiver scratches it open and claims it. After 7 days you can take back one that was never claimed.
 
@@ -36,6 +37,8 @@ npm start
 Open <http://localhost:4173>, pick a skin and create a wallet. **Order a starter load** gives you 10,000 test XLM, and **Look underneath** shows the real details.
 
 To try a private payment or a claimable balance, make a second wallet in a private window. Private payments need the pocket set up in both.
+
+For the features that use USDC, press **Make room for new goods**, add USDC, then get some from [Circle's faucet](https://faucet.circle.com) (pick Stellar Testnet).
 
 ## Adding a skin
 
@@ -60,7 +63,7 @@ A skin is a folder with a `theme.json` and its pictures. The [theme standard](th
 npm run typecheck && npm run lint && npm test
 npx playwright install chromium   # once
 npm run test:e2e                  # every skin in a real browser
-npm run test:testnet              # payments, tokens and scratch cards
+npm run test:testnet              # everything except private payments
 npm run test:e2e:testnet          # private payments, takes a few minutes
 ```
 
@@ -71,6 +74,8 @@ npm run test:e2e:testnet          # private payments, takes a few minutes
 | Move 20 XLM to the pocket | [`c91bc4a0`](https://stellar.expert/explorer/testnet/tx/c91bc4a06b97725c537b7cc0d10d51da5d837709f45da774f9c4cac96d446fef) |
 | Pay 5 XLM privately       | [`84f8a867`](https://stellar.expert/explorer/testnet/tx/84f8a8679920902f4c43496d2bcb7f08a269bc1ff8c91736f78c1e9c805160cd) |
 | Take 3 XLM back out       | [`8fa07fc0`](https://stellar.expert/explorer/testnet/tx/8fa07fc0853f0d28113679bcce9a3249c19ef9fb0453475ec56b30fa1c8c86e9) |
+| Send 1.23 USDC to Base    | [`f02bd24b`](https://stellar.expert/explorer/testnet/tx/f02bd24b354e91b83ee7cdf19e66d3571352317a04c16d260f7b89b43df4f64f) |
+| It arrives on Base        | [`af5fe3b3`](https://sepolia.basescan.org/tx/0xaf5fe3b31b641bad7c17557938ca56f8281d9c6509735dcb1667cfeb8550902b)          |
 | Send a scratch card       | [`72162ed7`](https://stellar.expert/explorer/testnet/tx/72162ed77eec720dc201d1b454917079676caa01f25ae2384233d79c04e3b948) |
 | Claim it                  | [`720f61fc`](https://stellar.expert/explorer/testnet/tx/720f61fce8357b388d5580e51be5c88af195e7be2acebb7e771cb31def7f66c0) |
 
@@ -78,4 +83,5 @@ Private payments use the project's [XLM pool](https://stellar.expert/explorer/te
 
 ## Limits (for now)
 
+- USDC can be sent to other chains, but not received from them. These payments are public.
 - The pocket holds XLM only, and you can add 1 to 100 XLM at a time.

@@ -35,7 +35,7 @@ import {
   type OpenProblem,
 } from '../stellar/crates.ts';
 import { assetId, knownFor, sameAsset, type Asset } from '../stellar/network.ts';
-import { deliver, follow, type Outgoing, type Settled } from '../stellar/outbox.ts';
+import { deliver, follow, outgoing, type Outgoing, type Settled } from '../stellar/outbox.ts';
 import {
   buildPayment,
   buildShelf,
@@ -84,6 +84,8 @@ export class CannotPay extends Error {
       | CrateProblem
       | OpenProblem
       | 'crateGone'
+      | 'abroadDecimals'
+      | 'abroadPrice'
       | 'busy',
   ) {
     super(problem);
@@ -748,28 +750,30 @@ export class Wallet {
     about: Pick<Outgoing, 'toAddress' | 'asset' | 'amount' | 'kind'>,
   ): Promise<Settled> {
     await this.signWithMain(how, (key) => tx.sign(key));
-    const item: Outgoing = {
-      ...about,
-      hash: Array.from(tx.hash(), (byte) => byte.toString(16).padStart(2, '0')).join(''),
-      xdr: tx.toXDR(),
-      expires: Number(tx.timeBounds!.maxTime),
-    };
-    const result = await deliver(item, {
-      horizon: this.tools.horizon,
-      save: async (outbox) => void (await this.update((book) => ({ ...book, outbox }))),
-      wait: pause,
-    });
-    return this.#finish(result);
+    return this.sendSigned(outgoing(tx, about));
+  }
+
+  /** Remembers a signed transaction, so a crash can't lose it or repeat it. */
+  async keepSigned(outbox: Outgoing): Promise<void> {
+    await this.update((book) => ({ ...book, outbox }));
+  }
+
+  /** Sends a signed transaction and stays with it until the ledger has an answer. */
+  async sendSigned(item: Outgoing): Promise<Settled> {
+    const { horizon } = this.tools;
+    const save = (outbox: Outgoing) => this.keepSigned(outbox);
+    return this.finish(await deliver(item, { horizon, save, wait: pause }));
   }
 
   /** After a restart: finds out what happened to a payment that was under way. */
   async resume(): Promise<Settled | null> {
     const item = this.view.book?.outbox;
     if (!item) return null;
-    return this.#finish(await follow(item, { horizon: this.tools.horizon, wait: pause }));
+    return this.finish(await follow(item, { horizon: this.tools.horizon, wait: pause }));
   }
 
-  async #finish(result: Settled): Promise<Settled> {
+  /** Clears what was under way, once it is known how it went. */
+  async finish(result: Settled): Promise<Settled> {
     if (result.state !== 'waiting' && this.view.book)
       await this.update((book) => ({ ...book, outbox: null }));
     void this.refresh();

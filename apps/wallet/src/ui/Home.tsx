@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { HistoryEntry } from '../stellar/horizon.ts';
 import { findPerson } from '../state/book.ts';
 import { parseAddress } from '../stellar/address.ts';
+import { isStuck, tripOf } from '../abroad/send.ts';
 import { assetId, imitates, knownFor, NETWORK, type Asset } from '../stellar/network.ts';
 import { artOf, explain, useApp, useSkin, useTheme, useView } from './app.ts';
 import { Drawing } from './Drawing.tsx';
+import { HowToFinish, useTrips } from './Trip.tsx';
 import { amountText, Heading, Say, useHold, when, When, Who } from './parts.tsx';
 import { CratesIn, CratesOut } from './Crates.tsx';
 import { Mark } from './Mark.tsx';
@@ -209,6 +211,7 @@ function History() {
   const { words } = theme;
   const heading = useRef<HTMLHeadingElement>(null);
   const [said, setSaid] = useState<string | null>(null);
+  useTrips();
   if (!account) return null;
   // Offered once for each person, on their newest line. The faucet and the user are not people.
   const offered = new Set<string | null>([
@@ -261,7 +264,9 @@ function HistoryLine(props: {
   entry: HistoryEntry;
   onKeep: ((address: string) => void) | undefined;
 }) {
-  const { entry, onKeep } = props;
+  const { onKeep } = props;
+  const trip = tripOf(useView().book!, props.entry.hash);
+  const entry = trip ? { ...props.entry, other: trip.to } : props.entry;
   const { wallet } = useApp();
   const theme = useTheme();
   const out = ['sent', 'filled', 'crateSent'].includes(entry.kind);
@@ -269,7 +274,17 @@ function HistoryLine(props: {
     <li className={out ? 'out' : 'in'}>
       <When time={entry.time} />
       <span>
-        {theme.actions[entry.kind]} {entry.other && <Who address={entry.other} />}
+        {entry.abroad && !trip
+          ? theme.words.abroad.left
+          : theme.actions[entry.abroad ? 'sentAbroad' : entry.kind]}{' '}
+        {entry.other && <Who address={entry.other} />}
+        {trip && !trip.there && (
+          <small className="memo">
+            {' '}
+            {isStuck(trip) ? theme.words.abroad.stuck : theme.words.abroad.left}
+          </small>
+        )}
+        {trip && isStuck(trip) && <HowToFinish trip={trip} as="small" />}
         {/* A memo is written by someone else and could say anything, so it stays underneath. */}
         {theme.id === 'real' && entry.memo && <small className="memo"> Memo: {entry.memo}</small>}
         {onKeep && (

@@ -2,7 +2,12 @@ import { useEffect, useState, type SubmitEvent } from 'react';
 import type { ProblemKey } from '@kahmo/disguise';
 import { ONE, parseAmount, type AmountProblem, type Stroops } from '../lib/money.ts';
 import { findPerson } from '../state/book.ts';
-import { CRATE_RESERVE, type CrateProblem } from '../stellar/crates.ts';
+import { CRATE_RESERVE } from '../stellar/crates.ts';
+import { CannotPay } from '../state/wallet.ts';
+import { isAbroad, readAbroad } from '../abroad/chains.ts';
+import { GOES_ABROAD } from '../abroad/contracts.ts';
+import { planAbroad, sendAbroad, TRIP_FEE } from '../abroad/send.ts';
+import { placeOf, Trip } from './Trip.tsx';
 import { assetId, XLM, type Asset } from '../stellar/network.ts';
 import { spendable, type PaymentProblem } from '../stellar/payment.ts';
 import { explain, settledProblem, useApp, usePocket, useTheme, useView } from './app.ts';
@@ -28,6 +33,8 @@ interface Draft {
   amount: Stroops;
   memo: string;
   fee: Stroops;
+  /** What the delivery costs. Set when it goes to another chain. */
+  shipping?: Stroops;
   /** Set when it goes in a crate, for the receiver to scratch open. */
   crate: { needsRoom: boolean } | null;
 }
@@ -77,6 +84,7 @@ export function Send({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
+  const far = way === 'send' && isAbroad(to);
   const asset =
     way === 'send' ? (holdings.find((h) => assetId(h.asset) === picked)?.asset ?? XLM) : XLM;
   const free = view.account ? spendable(view.account, asset, USUAL_FEE) : 0n;
@@ -113,6 +121,16 @@ export function Send({
     }
     setBusy(true);
     try {
+      if (far) {
+        const shipping = await planAbroad(wallet, to, amount.value).catch((error: unknown) => {
+          if (!(error instanceof CannotPay)) throw error;
+          showProblem(error.problem);
+          return null;
+        });
+        if (shipping === null) return;
+        const draft = { to, asset, amount: amount.value, memo: '', fee: TRIP_FEE, crate: null };
+        return setStage({ at: 'read', draft: { ...draft, shipping } });
+      }
       let fee = pocketView.fee;
       let crate: Draft['crate'] = null;
       if (way === 'send' && sealed) {
@@ -138,7 +156,14 @@ export function Send({
     }
   };
 
-  const showProblem = (problem: PaymentProblem | CrateProblem) =>
+  const pick = (address: string) => {
+    setTo(address);
+    // Another chain takes one kind of goods, with no note and nothing else along with it.
+    if (isAbroad(address)) setPicked(assetId(GOES_ABROAD));
+    if (far || isAbroad(address)) setSealed(isAbroad(address));
+  };
+
+  const showProblem = (problem: CannotPay['problem']) =>
     setErrors({ [FIELD_OF[problem] ?? 'amount']: problems[problem] });
 
   if (stage.at === 'write')
@@ -158,12 +183,13 @@ export function Send({
                 <select
                   id={id}
                   value={to}
-                  onChange={(event) => setTo(event.target.value)}
+                  onChange={(event) => pick(event.target.value)}
                   aria-describedby={describedBy}
                   aria-invalid={invalid}
                 >
                   <option value="">{book.people.length ? '' : words.peopleEmpty}</option>
-                  {[...book.people]
+                  {book.people
+                    .filter(({ address }) => way === 'send' || !isAbroad(address))
                     .sort((a, b) => a.name.localeCompare(b.name))
                     .map((person) => (
                       <option key={person.address} value={person.address}>
@@ -178,7 +204,7 @@ export function Send({
             )}
           </Field>
         )}
-        {way === 'send' && holdings.length > 1 && (
+        {way === 'send' && !far && holdings.length > 1 && (
           <fieldset className="field goods">
             <legend>{words.sendWhat}</legend>
             {holdings.map((holding) => (
@@ -197,7 +223,7 @@ export function Send({
         )}
         <Field
           label={words.sendAmount}
-          help={`${words.available}: ${amountText(theme, asset, most)}`}
+          help={`${words.available}: ${amountText(theme, asset, most)}${far ? `. ${words.abroad.extra}` : ''}`}
           error={errors.amount}
         >
           {({ id, describedBy, invalid }) => (
@@ -213,7 +239,7 @@ export function Send({
             />
           )}
         </Field>
-        {way === 'send' && (
+        {way === 'send' && !far && (
           <>
             <label className="tick">
               <input
@@ -285,9 +311,11 @@ export function Send({
           ? words.working
           : problem
             ? words[way]
-            : draft.crate
-              ? words.crate.sent
-              : words.done}
+            : draft.shipping !== undefined
+              ? words.abroad.left
+              : draft.crate
+                ? words.crate.sent
+                : words.done}
       </Heading>
       <Journey state={stage.at === 'going' ? 'going' : problem ? 'stopped' : 'arrived'} />
       <Summary way={way} draft={draft} />
@@ -300,6 +328,7 @@ export function Send({
             ? problems[problem]
             : ''}
       </Say>
+      {stage.at === 'end' && !problem && draft.shipping !== undefined && <Trip />}
       {stage.at === 'end' && (
         <div className="buttons">
           <button className="main" type="button" onClick={onBack}>
@@ -314,6 +343,7 @@ export function Send({
 function Summary({ way, draft }: { way: Way; draft: Draft }) {
   const theme = useTheme();
   const { words } = theme;
+  const abroad = readAbroad(draft.to);
   return (
     <dl className="summary">
       {draft.to && (
@@ -322,6 +352,12 @@ function Summary({ way, draft }: { way: Way; draft: Draft }) {
           <dd>
             <Who address={draft.to} />
           </dd>
+        </div>
+      )}
+      {abroad && (
+        <div>
+          <dt>{words.abroad.where}</dt>
+          <dd>{placeOf(theme, abroad.chain)}</dd>
         </div>
       )}
       <div>
@@ -335,6 +371,12 @@ function Summary({ way, draft }: { way: Way; draft: Draft }) {
           {amountText(theme, XLM, way === 'send' ? draft.fee : draft.fee + ONE / 2n)}
         </dd>
       </div>
+      {draft.shipping !== undefined && (
+        <div>
+          <dt>{words.abroad.shipping}</dt>
+          <dd>{amountText(theme, draft.asset, draft.shipping)}</dd>
+        </div>
+      )}
       {draft.crate && (
         <div>
           <dt>{words.crate.seal}</dt>
@@ -388,6 +430,9 @@ function Review(props: {
           onAnswer={async (how) => {
             // Checked here first, so a wrong code never leaves this page.
             if ('pin' in how) await wallet.confirm(how);
+            const { to, amount, shipping } = draft;
+            if (shipping !== undefined)
+              return onGo(sendAbroad(wallet, how, { to, amount, shipping }).then(settledProblem));
             const run =
               way === 'send'
                 ? (draft.crate

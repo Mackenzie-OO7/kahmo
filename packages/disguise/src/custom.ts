@@ -1,6 +1,6 @@
 import { spareGoods, SPARES } from './goods.ts';
 import { findLeaks } from './leaks.ts';
-import type { ActionKey, Goods, Theme } from './themes.ts';
+import type { Goods, Theme } from './themes.ts';
 
 /**
  * A theme somebody made. It is only data: short labels, colours and pictures. Every full
@@ -18,7 +18,7 @@ export interface Skin {
   colours: Colours;
   labels: Labels;
   nouns: Nouns;
-  actions: Record<ActionKey, string>;
+  actions: Record<SkinAction, string>;
   goods: Record<SkinGoods, Goods & { picture: string }>;
   more: readonly (Goods & { picture: string })[];
   kinds: readonly string[];
@@ -90,7 +90,7 @@ const NOUNS = [
 ] as const;
 export type Nouns = Record<(typeof NOUNS)[number], string>;
 
-const ACTIONS: readonly ActionKey[] = [
+const ACTIONS = [
   'sent',
   'received',
   'opened',
@@ -102,7 +102,9 @@ const ACTIONS: readonly ActionKey[] = [
   'crateOpened',
   'crateTakenBack',
   'other',
-];
+] as const;
+/** What a theme names itself. The app words anything newer. */
+export type SkinAction = (typeof ACTIONS)[number];
 
 const PICTURES = ['icon', 'trim', 'parcel', 'petAsleep', 'petAwake'] as const;
 export type PictureKey = (typeof PICTURES)[number];
@@ -363,7 +365,8 @@ const an = (word: string): string => `${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${w
 
 /** Turns a checked theme into everything the app says. The sentences are the app's own. */
 export function dressUp(skin: Skin): Theme {
-  const { labels, nouns, goods, title, actions } = skin;
+  const { labels, nouns, goods, title } = skin;
+  const actions = { ...skin.actions, sentAbroad: 'Shipped to' };
   const { place, person, number, code, pocket, cover, room, parcel, maker, pet } = nouns;
   const { fuel, main, second, unknown } = goods;
   const plain = ({ one, many }: Goods): Goods => ({ one, many });
@@ -461,6 +464,19 @@ export function dressUp(skin: Skin): Theme {
         names: `The ${pet} is sitting on your notebook. Some names in it have no spare copy.`,
         held: `The ${pet} does not like the {goods}. The ${maker} is holding them back.`,
       },
+      abroad: {
+        where: 'Where they are',
+        whereHelp: 'Look underneath to see which place is which.',
+        choose: 'Pick where they are.',
+        shipping: 'Shipping',
+        extra: 'Shipping is added on top.',
+        left: 'It is on its way',
+        going:
+          'A carrier is taking it the rest of the way. That can take a few minutes. Do not send it again.',
+        there: 'It has arrived.',
+        stuck:
+          'The carrier is held up. It is not lost, so do not send it again. Look underneath to see what to do.',
+      },
       crate: {
         seal: `Seal it in ${an(parcel)}`,
         sealHelp: `They scratch the ${parcel} to see what is inside. It keeps 1 ${fuel.one} of yours back until it is opened. After 7 days you can take it back.`,
@@ -518,6 +534,8 @@ export function dressUp(skin: Skin): Theme {
       addressSecret: `That was a secret, not ${an(number)}. It has been cleared. Never share it.`,
       addressContract: 'That belongs to a machine, not a person.',
       addressShared: `That is a shared ${number}. Ask for the plain one and a note to go with it.`,
+      abroadDecimals: `Too many digits after the point. Six is the most for this ${person}.`,
+      abroadPrice: 'Shipping went up while you were reading. Read it back again.',
       nameBad: 'Use up to 28 letters, numbers and spaces.',
       nameTaken: `Another ${person} already has that name.`,
       notRegistered: `This ${person} has no ${pocket}.`,
