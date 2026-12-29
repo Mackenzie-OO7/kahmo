@@ -191,7 +191,9 @@ img.load {
 .ticket b {
   font-size: 1.55rem;
 }
+/* A long amount goes on to the next line at the point, never in the middle of the digits. */
 .ticket small {
+  display: inline-block;
   font-size: 0.62em;
 }
 

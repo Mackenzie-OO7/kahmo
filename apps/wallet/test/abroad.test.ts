@@ -19,7 +19,14 @@ import { createCircle, type Circle } from '../src/abroad/circle.ts';
 import { GOES_ABROAD, MINTER } from '../src/abroad/contracts.ts';
 import { checkTrip, expected, MOST_FEE, type AllowedTrip, type Call } from '../src/abroad/guard.ts';
 import type { Builder } from '../src/abroad/rpc.ts';
-import { checkTrips, isStuck, planAbroad, sendAbroad, type Helpers } from '../src/abroad/send.ts';
+import {
+  checkTrips,
+  isStuck,
+  planAbroad,
+  sendAbroad,
+  withRoom,
+  type Helpers,
+} from '../src/abroad/send.ts';
 import { newPhrase } from '../src/keys/derive.ts';
 import { ONE } from '../src/lib/money.ts';
 import { packNotes, readNotes, withNotes } from '../src/state/notes.ts';
@@ -308,7 +315,7 @@ const agreed = { to: ada, amount: 20n * ONE, shipping: 600_000n };
 describe('sending abroad', () => {
   it('allows and then hands over, in that order, with one code', async () => {
     const { wallet, helpers, names, sent } = await sender();
-    expect(await planAbroad(wallet, ada, agreed.amount, helpers)).toBe(600_000n);
+    expect(await planAbroad(wallet, ada, agreed.amount, helpers)).toBe(630_000n);
     expect(await sendAbroad(wallet, pin, agreed, helpers)).toEqual({ state: 'done' });
     expect(names()).toEqual(['approve', 'deposit_for_burn_with_hook']);
     expect(sent.map(({ sequence }) => sequence)).toEqual(['8', '9']);
@@ -316,6 +323,30 @@ describe('sending abroad', () => {
       outbox: null,
       trips: [{ to: ada, there: false }],
     });
+  });
+
+  it('shows a price that still holds when it has moved a little', async () => {
+    expect(withRoom(0n)).toBe(0n);
+    expect(withRoom(539_930n)).toBe(570_000n);
+    await fc.assert(
+      fc.property(fc.bigInt(1n, 10_000n * ONE), (price) => {
+        const shown = withRoom(price);
+        expect(shown % 10_000n).toBe(0n);
+        expect(shown * 100n).toBeGreaterThanOrEqual(price * 105n);
+        expect(shown * 100n).toBeLessThan(price * 105n + 1_000_000n);
+      }),
+    );
+    let price = 600_000n;
+    const all = await sender({ circle: { shipping: () => Promise.resolve(price) } });
+    const { wallet, helpers, names, usdc } = all;
+    const shipping = await planAbroad(wallet, ada, agreed.amount, helpers);
+    // Exactly enough for what was agreed to. Room on top of the new price would not fit.
+    usdc.balance = agreed.amount + shipping;
+    price = shipping;
+    expect(await sendAbroad(wallet, pin, { ...agreed, shipping }, helpers)).toEqual({
+      state: 'done',
+    });
+    expect(names()).toEqual(['approve', 'deposit_for_burn_with_hook']);
   });
 
   it('stops before anything is signed when it can not work', async () => {

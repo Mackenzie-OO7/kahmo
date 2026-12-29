@@ -305,6 +305,29 @@ describe('putting money aside', () => {
     expect(wallet.view.book!.outbox).toBeNull();
   });
 
+  it('says it is done once it knows what the ledger has now', async () => {
+    const all = await saver(async (sign, xdr) => {
+      await sign(xdr);
+      all.mine.saved = 4n * ONE;
+    });
+    await all.savings.addTo(pin, all.mine, 3n * ONE);
+    expect(all.savings.view.goals![0]!.saved).toBe(4n * ONE);
+  });
+
+  it('does not keep anyone waiting for that, and a payment not at all', async () => {
+    const all = await saver((sign, xdr) => sign(xdr));
+    all.savings.refresh = () => new Promise(() => undefined);
+    const from = Date.now();
+    const wish = { amount: saveFor.amount, aside: saveFor.most };
+    expect(await all.savings.addTo(pin, all.mine, 3n * ONE)).toEqual({ state: 'done' });
+    expect(Date.now() - from).toBeLessThan(12_000);
+    const paid = Date.now();
+    expect(await all.wallet.signWithMain(pin, (key) => all.savings.saveFor(key, wish))).toBe(
+      'done',
+    );
+    expect(Date.now() - paid).toBeLessThan(4000);
+  }, 20_000);
+
   it('signs nothing the user did not agree to, and nothing twice', async () => {
     const more = await saver((sign, xdr) => sign(xdr));
     await expect(more.savings.addTo(pin, more.mine, 2n * ONE)).rejects.toThrow(NotAllowed);

@@ -27,15 +27,28 @@ export const TRIP_FEE = 2n * MOST_FEE;
 /** About eight minutes. What Circle's contract may take ends by itself if the second step never comes. */
 const ALLOWED_LEDGERS = 100;
 const MOST_TRIPS = 100;
+/** Shipping is shown in steps of 0.001. */
+const STEP = 10_000n;
 /** Deliveries take seconds. After this long without one, the user is told that something is wrong. */
 const TOO_LONG = 15 * 60_000;
 
-/** Checks whether `amount` can reach someone on another chain, and says what the shipping costs. */
+/**
+ * Circle's price moves by up to three percent within a minute. Five percent more, rounded up, so
+ * that it still covers the price once somebody has read it and typed their code.
+ */
+export const withRoom = (price: Stroops): Stroops =>
+  ((price * 105n + 100n * STEP - 1n) / (100n * STEP)) * STEP;
+
+/**
+ * Checks whether `amount` can reach someone on another chain, and says what to pay for shipping.
+ * Once that was `agreed` to, it stays the same for as long as it covers the price.
+ */
 export async function planAbroad(
   wallet: Wallet,
   id: string,
   amount: Stroops,
   { circle }: Pick<Helpers, 'circle'> = HELPERS,
+  agreed?: Stroops,
 ): Promise<Stroops> {
   const to = readAbroad(id);
   if (!to) throw new Error('not abroad');
@@ -45,7 +58,10 @@ export async function planAbroad(
   if (!holding) throw new CannotPay('noHolding');
   if (!holding.authorized) throw new CannotPay('frozen');
   if (spendable(account, XLM, 0n) < TRIP_FEE) throw new CannotPay('noFeeMoney');
-  const shipping = await circle.shipping(to.chain.domain, amount);
+  const price = await circle.shipping(to.chain.domain, amount);
+  // The user agreed to less than it costs now. They have to see that first.
+  if (agreed !== undefined && price > agreed) throw new CannotPay('abroadPrice');
+  const shipping = agreed ?? withRoom(price);
   if (amount + shipping > spendable(account, GOES_ABROAD, 0n)) throw new CannotPay('notEnough');
   return shipping;
 }
@@ -66,9 +82,7 @@ export async function sendAbroad(
   const to = readAbroad(id);
   if (wallet.view.book?.outbox) throw new CannotPay('busy');
   if (!to || !findPerson(wallet.view.book!, id)?.checked) throw new Error('not checked');
-  // The user agreed to a price. If it went up since then, they have to see it first.
-  if ((await planAbroad(wallet, id, amount, helpers)) > shipping)
-    throw new CannotPay('abroadPrice');
+  await planAbroad(wallet, id, amount, helpers, shipping);
 
   const { horizon } = wallet.tools;
   const me = wallet.view.book!.mainAddress;

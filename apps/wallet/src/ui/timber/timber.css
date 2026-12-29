@@ -159,7 +159,9 @@
     serif;
   overflow-wrap: anywhere;
 }
+/* A long amount goes on to the next line at the point, never in the middle of the digits. */
 [data-scene='timber'] .tally small {
+  display: inline-block;
   font-size: 0.62em;
 }
 [data-scene='timber'] .shed li > small {

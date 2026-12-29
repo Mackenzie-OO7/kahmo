@@ -88,6 +88,9 @@ function unwrapped(error: unknown): unknown {
   return problem ? new SavingsProblem(problem) : error;
 }
 
+/** How long someone waits to see what the ledger has after a change, in milliseconds. */
+const LONGEST_READ = 8000;
+
 const DAY = 86_400;
 /** The contract wants a full day between now and the goal. This leaves room for a slow signature. */
 const MARGIN = 15 * 60;
@@ -283,7 +286,11 @@ export class Savings {
       return { settled: (await wallet.resume()) ?? { state: 'waiting' } };
     } finally {
       this.#sign = null;
-      void this.refresh().catch(() => undefined);
+      const read = this.refresh().catch(() => undefined);
+      // Whoever asked on the savings page hears "done" once the page shows what the ledger has
+      // now, so nobody does it twice. A payment does not wait for this, and nobody waits long.
+      if (signed && allowed.act !== 'payAndSave' && allowed.act !== 'saveFor')
+        await Promise.race([read, new Promise((go) => setTimeout(go, LONGEST_READ))]);
     }
   }
 

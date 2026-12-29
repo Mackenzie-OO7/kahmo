@@ -62,7 +62,7 @@ for (const scene of SCENES) {
     await page.locator('.quantity').fill('20');
     await page.locator('form .main').click();
     await expect(page.locator('.summary')).toContainText('Basford');
-    await expect(page.locator('.summary')).toContainText(/\D0\.0605 \p{L}+/u);
+    await expect(page.locator('.summary')).toContainText(/\D0\.064 \p{L}+/u);
     await check('reading it back');
     await compare(page);
     await page.locator('form.code input').fill(PIN);
@@ -149,11 +149,18 @@ test('a wrong address, a private key and a higher price are all stopped', async 
   await page.locator('.quantity').fill('1204.4');
   await page.locator('form .main').click();
   await compare(page);
-  shipping.fee = 60_600;
+  shipping.fee = 64_010;
   await page.locator('form.code input').fill(PIN);
   await page.locator('form.code .main').click();
   await expect(page.locator('.say[role=alert]').first()).toContainText('Shipping went up');
   expect(ledger.submitted).toEqual([]);
+  // The new price is on screen. It may move a little while someone reads it.
+  await expect(page.locator('.summary')).toContainText(/\D0\.068 \p{L}+/u);
+  shipping.fee = 66_000;
+  await page.locator('form.code input').fill(PIN);
+  await page.locator('form.code .main').click();
+  await page.locator('.slip.end.fine').waitFor();
+  expect(ledger.submitted).toHaveLength(2);
 });
 
 test('nobody abroad can be paid from the van, and normal payments work as before', async ({

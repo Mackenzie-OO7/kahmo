@@ -116,6 +116,16 @@ export function Send({
     way === 'send' && (far || !sealed) && rule !== null && assetId(asset) === assetId(USDC);
   const saving = maySave && saves;
 
+  /** What it costs right now to send this much to another chain, and what is put aside with it. */
+  const costsAbroad = async (amount: Stroops) => {
+    const shipping = await planAbroad(wallet, to, amount);
+    const extra = saving ? await savings.aside(amount, shipping) : 0n;
+    const aside = extra > 0n ? extra : null;
+    const fee = TRIP_FEE + (aside ? mostFee('saveFor') : 0n);
+    if (spendable(view.account!, XLM, 0n) < fee) throw new CannotPay('noFeeMoney');
+    return { shipping, aside, fee };
+  };
+
   const review = async (event: SubmitEvent) => {
     event.preventDefault();
     if (busy) return;
@@ -138,18 +148,9 @@ export function Send({
     setBusy(true);
     try {
       if (far) {
-        const shipping = await planAbroad(wallet, to, amount.value).catch((error: unknown) => {
-          if (!(error instanceof CannotPay)) throw error;
-          showProblem(error.problem);
-          return null;
-        });
-        if (shipping === null) return;
-        const extra = saving ? await savings.aside(amount.value, shipping) : 0n;
-        const aside = extra > 0n ? extra : null;
-        const fee = TRIP_FEE + (aside ? mostFee('saveFor') : 0n);
-        if (spendable(view.account!, XLM, 0n) < fee) return showProblem('noFeeMoney');
-        const draft = { to, asset, amount: amount.value, memo: '', fee, crate: null, aside };
-        return setStage({ at: 'read', draft: { ...draft, shipping } });
+        const costs = await costsAbroad(amount.value);
+        const draft = { to, asset, amount: amount.value, memo: '', crate: null, ...costs };
+        return setStage({ at: 'read', draft });
       }
       let fee = pocketView.fee;
       let crate: Draft['crate'] = null;
@@ -185,10 +186,27 @@ export function Send({
         draft: { to, asset, amount: amount.value, memo: note, fee, crate, aside },
       });
     } catch (error) {
-      setNote(explain(error, theme));
+      if (far && error instanceof CannotPay) showProblem(error.problem);
+      else setNote(explain(error, theme));
     } finally {
       setBusy(false);
     }
+  };
+
+  /** Back to reading, with what went wrong. A price that went up is replaced by the new one. */
+  const readAgain = async (draft: Draft, error: unknown) => {
+    let next = draft;
+    if (error instanceof CannotPay && error.problem === 'abroadPrice')
+      try {
+        next = { ...draft, ...(await costsAbroad(draft.amount)) };
+      } catch (now) {
+        if (now instanceof CannotPay) {
+          showProblem(now.problem);
+          return setStage({ at: 'write' });
+        }
+      }
+    setNote(explain(error, theme));
+    setStage({ at: 'read', draft: next });
   };
 
   const pick = (address: string) => {
@@ -345,10 +363,7 @@ export function Send({
           setStage({ at: 'going', draft });
           run.then(
             (problem) => setStage({ at: 'end', draft, problem }),
-            (error: unknown) => {
-              setNote(explain(error, theme));
-              setStage({ at: 'read', draft });
-            },
+            (error: unknown) => void readAgain(draft, error),
           );
         }}
         note={note}

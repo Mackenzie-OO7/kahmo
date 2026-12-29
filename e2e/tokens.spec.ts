@@ -1,6 +1,6 @@
 import { TransactionBuilder } from '@stellar/stellar-sdk/base';
 import { expect, test, type Page } from '@playwright/test';
-import { enter, FRIENDS, PIN, standIn, TWINS } from './ledger.ts';
+import { enter, FRIENDS, LIBRARY, PIN, standIn, TWINS } from './ledger.ts';
 
 const peek = async (page: Page) => {
   await page.getByRole('button', { name: 'Look underneath' }).last().click();
@@ -121,3 +121,30 @@ test('a secret key pasted as an issuer is cleared', async ({ page, context }) =>
   await expect(form.locator('.error')).toBeVisible();
   await expect(form.locator('input').last()).toHaveValue('');
 });
+
+for (const scene of ['timber', 'sea', ...LIBRARY] as const)
+  test(`${scene}: an amount never breaks in the middle of its digits`, async ({
+    page,
+    context,
+  }) => {
+    const ledger = await standIn(context);
+    ledger.xlm = '9999.2785810';
+    // An even number of goods, so that the long amount shares its row.
+    ledger.added.push({ code: 'AQUA', issuer: FRIENDS[0] });
+    await enter(page, scene);
+    for (const width of [320, 360, 390, 412, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const broken = await page.locator('.stock li b').evaluateAll((all) =>
+        all.flatMap((amount) =>
+          [amount.firstChild!, ...amount.querySelectorAll('small')].flatMap((part) => {
+            const range = document.createRange();
+            range.selectNodeContents(part);
+            const tops = [...range.getClientRects()].map(({ top }) => top);
+            // Some cards hang a little crooked, so one line is not at exactly one height.
+            return Math.max(...tops) - Math.min(...tops) > 8 ? [amount.textContent] : [];
+          }),
+        ),
+      );
+      expect.soft(broken, `${width} pixels`).toEqual([]);
+    }
+  });
